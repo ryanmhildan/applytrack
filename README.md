@@ -18,7 +18,7 @@ Aplikasi web untuk melacak lamaran kerja, dari lowongan yang baru disimpan sampa
 | --- | --- |
 | Framework | Next.js 16 (App Router, Server Components, Server Actions) |
 | Bahasa | TypeScript (strict) |
-| Database | SQLite melalui Prisma 7 (driver adapter `better-sqlite3`) |
+| Database | PostgreSQL melalui Prisma 7 (driver adapter `@prisma/adapter-pg`) |
 | Validasi | Zod 4, dijalankan di server |
 | Auth | `bcryptjs` + JWT (`jose`) |
 | Styling | Tailwind CSS 4 |
@@ -63,12 +63,15 @@ Butuh Node.js 22 atau lebih baru.
 
 ```bash
 npm install
-cp .env.example .env       # lalu ganti SESSION_SECRET
+npx prisma dev --name applytrack --detach   # Postgres lokal tanpa instalasi
+cp .env.example .env       # sesuaikan DATABASE_URL dengan URL TCP di atas, ganti SESSION_SECRET
 npm run setup              # migrasi database + isi data demo
 npm run dev
 ```
 
 Buka http://localhost:3000.
+
+Sudah punya Postgres sendiri (Docker, Neon, Supabase, dll.)? Lewati `prisma dev` dan isi `DATABASE_URL` dengan connection string-nya.
 
 Untuk membuat `SESSION_SECRET` acak:
 
