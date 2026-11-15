@@ -26,21 +26,23 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
 
   return (
     <div className="space-y-6">
-      <Link href="/board" className="text-sm text-stone-500 hover:text-stone-900">← Kembali ke board</Link>
+      <Link href="/board" className="inline-flex items-center gap-1 text-sm text-ink-muted transition hover:text-ink-strong">
+        <span aria-hidden>←</span> Kembali ke board
+      </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{app.company}</h1>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.badge}`}>{meta.label}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="page-title">{app.company}</h1>
+            <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.badge}`}>{meta.label}</span>
           </div>
-          <p className="text-stone-600">
+          <p className="mt-1 text-ink-secondary">
             {app.role}
             {app.location && ` · ${app.location}`}
             {salary && ` · ${salary}`}
           </p>
           {app.jobUrl && (
-            <a href={app.jobUrl} target="_blank" rel="noreferrer" className="text-sm text-sky-700 underline">
+            <a href={app.jobUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-link underline underline-offset-4 hover:no-underline">
               Lihat lowongan ↗
             </a>
           )}
@@ -50,7 +52,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
 
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <section className="card p-6">
-          <h2 className="mb-4 font-medium">Detail</h2>
+          <h2 className="section-title mb-4">Detail</h2>
           <ApplicationForm
             version={app.updatedAt.toISOString()}
             action={updateApplication.bind(null, app.id)}
@@ -65,23 +67,23 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
         <div className="space-y-6">
           <section className="card space-y-6 p-6">
             <InterviewForm id={app.id} />
-            <hr className="border-stone-100" />
+            <hr className="border-line/80" />
             <NoteForm id={app.id} />
           </section>
 
           <section className="card p-6">
-            <h2 className="mb-4 font-medium">Timeline</h2>
+            <h2 className="section-title mb-4">Timeline</h2>
             <ol className="space-y-4">
               {app.activities.map((a) => (
                 <li key={a.id} className="flex gap-3 text-sm">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xs" aria-hidden>
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs text-accent-ink" aria-hidden>
                     {ACTIVITY_ICON[a.type]}
                   </span>
                   <div className="min-w-0">
                     <p className="whitespace-pre-wrap break-words">
                       {a.type === "INTERVIEW" ? <>Interview: <b>{a.message}</b></> : a.message}
                     </p>
-                    <p className="text-xs text-stone-400">
+                    <p className="text-xs text-ink-muted">
                       {a.type === "INTERVIEW" && a.scheduledAt
                         ? `Dijadwalkan ${fmt.format(a.scheduledAt)}`
                         : fmt.format(a.createdAt)}

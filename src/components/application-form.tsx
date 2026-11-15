@@ -98,7 +98,7 @@ export function ApplicationForm({
           {pending ? "Menyimpan…" : submitLabel}
         </button>
         {state?.message && (
-          <p role="status" className={state.ok ? "text-sm text-emerald-700" : "text-sm text-rose-600"}>
+          <p role="status" className={state.ok ? "text-sm text-success" : "text-sm text-error"}>
             {state.message}
           </p>
         )}

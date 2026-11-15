@@ -24,8 +24,8 @@ export default async function BoardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Board</h1>
-        <p className="text-sm text-stone-500">Geser kartu ke kolom lain saat ada kemajuan.</p>
+        <h1 className="page-title">Board</h1>
+        <p className="page-subtitle">Geser kartu ke kolom lain saat ada kemajuan.</p>
       </div>
       <Board initial={apps.map((a) => ({ ...a, updatedAt: a.updatedAt.toISOString() }))} />
     </div>

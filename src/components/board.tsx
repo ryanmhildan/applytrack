@@ -77,18 +77,18 @@ export function Board({ initial }: { initial: BoardCard[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Cari perusahaan, posisi, lokasi…"
-          className="input max-w-xs"
+          className="input sm:max-w-xs"
           aria-label="Cari lamaran"
         />
-        {query && <p className="text-xs text-stone-500">Geser kartu dinonaktifkan saat mencari.</p>}
-        {pending && <span className="text-xs text-stone-500">Menyimpan…</span>}
-        {error && <span role="alert" className="text-xs text-rose-600">{error}</span>}
+        {query && <p className="text-xs text-ink-muted">Geser kartu dinonaktifkan saat mencari.</p>}
+        {pending && <span className="text-xs text-ink-muted">Menyimpan…</span>}
+        {error && <span role="alert" className="text-xs text-error">{error}</span>}
       </div>
 
       <div className="grid grid-flow-col auto-cols-[minmax(210px,1fr)] gap-4 overflow-x-auto pb-4">
@@ -110,14 +110,14 @@ export function Board({ initial }: { initial: BoardCard[] }) {
                 e.preventDefault();
                 drop();
               }}
-              className={`flex min-h-[60vh] flex-col rounded-xl p-2 transition ${
-                isTarget ? "bg-stone-200/70" : "bg-stone-100"
+              className={`flex min-h-[60vh] flex-col rounded-2xl border border-line/60 p-2.5 transition duration-200 ${
+                isTarget ? "bg-surface-drop" : "bg-surface-muted/80"
               }`}
             >
-              <header className="flex items-center gap-2 px-2 py-2 text-sm font-medium">
+              <header className="flex items-center gap-2 px-2 py-2 text-sm font-medium text-ink-strong">
                 <span className={`size-2 shrink-0 rounded-full ${STATUS_META[status].dot}`} />
                 {STATUS_META[status].label}
-                <span className="ml-auto text-xs tabular-nums text-stone-500">{list.length}</span>
+                <span className="ml-auto rounded-full bg-surface px-2 py-0.5 text-xs tabular-nums text-ink-muted">{list.length}</span>
               </header>
 
               <ol className="flex flex-1 flex-col gap-2">
@@ -144,17 +144,17 @@ export function Board({ initial }: { initial: BoardCard[] }) {
                     <Link
                       href={`/applications/${card.id}`}
                       draggable={false}
-                      className="block rounded-lg border border-stone-200 bg-white p-3 shadow-sm transition hover:border-stone-400"
+                      className="block rounded-xl border border-line bg-surface p-3.5 shadow-soft transition duration-200 hover:-translate-y-0.5 hover:border-line-hover hover:shadow-lift"
                     >
-                      <p className="font-medium leading-snug">{card.company}</p>
-                      <p className="text-sm text-stone-600">{card.role}</p>
-                      {card.location && <p className="mt-1 text-xs text-stone-400">{card.location}</p>}
+                      <p className="font-medium leading-snug text-ink-strong">{card.company}</p>
+                      <p className="text-sm text-ink-secondary">{card.role}</p>
+                      {card.location && <p className="mt-1 text-xs text-ink-muted">{card.location}</p>}
                     </Link>
                     {isTarget && target.index === list.length && i === list.length - 1 && <DropLine bottom />}
                   </li>
                 ))}
                 {list.length === 0 && (
-                  <li className="rounded-lg border border-dashed border-stone-300 p-4 text-center text-xs text-stone-400">
+                  <li className="rounded-xl border border-dashed border-line-strong p-5 text-center text-xs text-ink-muted">
                     {isTarget ? "Lepas di sini" : "Kosong"}
                   </li>
                 )}
@@ -170,7 +170,7 @@ export function Board({ initial }: { initial: BoardCard[] }) {
 function DropLine({ bottom = false }: { bottom?: boolean }) {
   return (
     <div
-      className={`absolute inset-x-0 h-0.5 rounded bg-stone-900 ${bottom ? "-bottom-1.5" : "-top-1.5"}`}
+      className={`absolute inset-x-0 h-0.5 rounded bg-accent ${bottom ? "-bottom-1.5" : "-top-1.5"}`}
     />
   );
 }

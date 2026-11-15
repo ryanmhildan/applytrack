@@ -12,7 +12,7 @@ export function NoteForm({ id }: { id: string }) {
 
   return (
     <form ref={ref} action={action} className="space-y-2">
-      <label htmlFor="note" className="label">Tambah catatan</label>
+      <label htmlFor="note" className="section-title mb-3 block">Tambah catatan</label>
       <textarea id="note" name="message" rows={3} className="input" placeholder="Hasil call dengan recruiter, pertanyaan teknis, dll." />
       {state?.errors?.message && <p className="field-error">{state.errors.message[0]}</p>}
       <button disabled={pending} className="btn-ghost">{pending ? "Menyimpan…" : "Simpan catatan"}</button>
@@ -29,7 +29,7 @@ export function InterviewForm({ id }: { id: string }) {
 
   return (
     <form ref={ref} action={action} className="space-y-2">
-      <p className="label">Jadwalkan interview</p>
+      <h2 className="section-title mb-3">Jadwalkan interview</h2>
       <input name="message" className="input" placeholder="HR screening, technical test, user interview…" aria-label="Jenis interview" />
       {state?.errors?.message && <p className="field-error">{state.errors.message[0]}</p>}
       <input name="scheduledAt" type="datetime-local" className="input" aria-label="Waktu interview" />

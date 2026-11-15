@@ -5,32 +5,130 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/*
+ * ApplyTrack design tokens — "calm" palette: warm paper background, soft
+ * slate ink instead of pure black, and one sage-teal accent. Each token
+ * becomes a Tailwind color, e.g. bg-page, border-line, text-ink-muted,
+ * bg-accent, bg-status-applied-soft.
+ */
+@theme {
+  /* Surfaces */
+  --color-page: oklch(97.6% 0.008 85); /* warm paper page background */
+  --color-surface: oklch(99.5% 0.003 85); /* cards, header, inputs */
+  --color-surface-muted: oklch(96.3% 0.009 85); /* board columns, subtle fills, ghost hover */
+  --color-surface-drop: oklch(93.5% 0.03 170 / 0.7); /* board column under a drag */
+
+  /* Lines */
+  --color-line: oklch(92.6% 0.008 85); /* card and header borders */
+  --color-line-strong: oklch(87.5% 0.011 85); /* inputs, ghost buttons, dashed empty column */
+  --color-line-hover: oklch(80% 0.045 170); /* board card hover */
+
+  /* Ink: soft slate, never pure black (less glare on a light page) */
+  --color-ink: oklch(31% 0.018 235); /* body text, headings */
+  --color-ink-strong: oklch(25% 0.02 235); /* strongest text, hover text */
+  --color-ink-strong-hover: oklch(40% 0.02 235); /* form labels */
+  --color-ink-secondary: oklch(46% 0.017 235); /* secondary text */
+  --color-ink-muted: oklch(53.5% 0.015 235); /* hints, timestamps (≥4.5:1 on page) */
+  --color-ink-faint: oklch(72% 0.012 235); /* decorative only; fails AA for text */
+  --color-on-ink: #ffffff; /* text on accent / ink */
+
+  /* Accent: calm sage-teal for primary actions, focus and active states */
+  --color-accent: oklch(50% 0.08 178); /* primary button (white text ≈5:1) */
+  --color-accent-hover: oklch(44% 0.075 178);
+  --color-accent-soft: oklch(95.2% 0.025 170); /* active nav, soft highlights */
+  --color-accent-ink: oklch(38% 0.065 178); /* text on accent-soft */
+  --color-chart: oklch(62% 0.075 175); /* weekly chart bars */
+
+  /* Feedback */
+  --color-danger: oklch(50% 0.16 18); /* destructive button text */
+  --color-danger-line: oklch(88.5% 0.045 15);
+  --color-danger-soft: oklch(96.8% 0.014 15);
+  --color-error: oklch(54% 0.17 20); /* field errors, inline alerts */
+  --color-success: oklch(48% 0.09 165); /* inline success messages */
+  --color-link: oklch(48% 0.09 230); /* external links */
+
+  /* Pipeline status (softened): dot/bar, badge background, badge text. Always paired with a label. */
+  --color-status-wishlist: oklch(72% 0.035 255);
+  --color-status-wishlist-soft: oklch(95.5% 0.012 255);
+  --color-status-wishlist-ink: oklch(40% 0.04 255);
+  --color-status-applied: oklch(70% 0.1 235);
+  --color-status-applied-soft: oklch(95% 0.022 235);
+  --color-status-applied-ink: oklch(42% 0.08 238);
+  --color-status-interview: oklch(79% 0.12 75);
+  --color-status-interview-soft: oklch(96% 0.035 85);
+  --color-status-interview-ink: oklch(46% 0.1 55);
+  --color-status-offer: oklch(70% 0.11 160);
+  --color-status-offer-soft: oklch(95% 0.03 160);
+  --color-status-offer-ink: oklch(41% 0.075 165);
+  --color-status-rejected: oklch(68% 0.13 15);
+  --color-status-rejected-soft: oklch(95.5% 0.02 15);
+  --color-status-rejected-ink: oklch(45% 0.13 15);
+
+  /* Soft, warm-tinted elevation */
+  --shadow-soft: 0 1px 2px oklch(40% 0.03 70 / 0.05), 0 6px 20px -8px oklch(40% 0.03 70 / 0.1);
+  --shadow-lift: 0 2px 4px oklch(40% 0.03 70 / 0.06), 0 12px 28px -10px oklch(40% 0.03 70 / 0.16);
+}
+
 body {
-  background: #f7f7f5;
-  color: #1c1c1a;
+  background:
+    radial-gradient(1200px 420px at 15% -10%, oklch(94% 0.03 170 / 0.55), transparent 70%),
+    radial-gradient(900px 380px at 100% 0%, oklch(95% 0.025 80 / 0.6), transparent 70%),
+    var(--color-page);
+  background-attachment: fixed;
+  color: var(--color-ink);
+  line-height: 1.55;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+/* One visible focus style for every keyboard-focusable control. */
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 @utility card {
-  @apply rounded-xl border border-stone-200 bg-white;
+  @apply rounded-2xl border border-line/80 bg-surface shadow-soft;
 }
 @utility label {
-  @apply mb-1 block text-sm font-medium text-stone-700;
+  @apply mb-1.5 block text-sm font-medium text-ink-strong-hover;
 }
 @utility input {
-  @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-stone-900 focus:ring-2 focus:ring-stone-900/10;
+  @apply w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition duration-200 placeholder:text-ink-faint hover:border-line-hover focus:border-accent focus:ring-4 focus:ring-accent/15;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-medium transition duration-200 disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility btn-primary {
-  @apply btn bg-stone-900 text-white hover:bg-stone-700;
+  @apply btn bg-accent text-on-ink shadow-soft hover:bg-accent-hover;
 }
 @utility btn-ghost {
-  @apply btn border border-stone-300 bg-white text-stone-800 hover:bg-stone-100;
+  @apply btn border border-line-strong bg-surface text-ink hover:border-line-hover hover:bg-surface-muted;
 }
 @utility btn-danger {
-  @apply btn border border-rose-200 bg-white text-rose-700 hover:bg-rose-50;
+  @apply btn border border-danger-line bg-surface text-danger hover:bg-danger-soft;
+}
+@utility page-title {
+  @apply text-2xl font-semibold tracking-tight text-ink-strong sm:text-[1.75rem];
+}
+@utility page-subtitle {
+  @apply mt-1 text-sm text-ink-muted;
+}
+@utility section-title {
+  @apply text-base font-semibold tracking-tight text-ink-strong;
 }
 @utility field-error {
-  @apply mt-1 text-xs text-rose-600;
+  @apply mt-1 text-xs text-error;
 }

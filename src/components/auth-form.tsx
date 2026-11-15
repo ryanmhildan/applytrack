@@ -9,10 +9,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const isSignup = mode === "signup";
 
   return (
-    <form key={JSON.stringify(state?.values ?? null)} action={action} className="card w-full max-w-sm space-y-4 p-6">
+    <form key={JSON.stringify(state?.values ?? null)} action={action} className="card w-full max-w-sm space-y-5 p-7">
       <div>
         <h1 className="text-xl font-semibold">{isSignup ? "Buat akun" : "Masuk"}</h1>
-        <p className="mt-1 text-sm text-stone-500">
+        <p className="mt-1 text-sm text-ink-muted">
           {isSignup ? "Mulai lacak lamaran kerjamu." : "Selamat datang kembali."}
         </p>
       </div>
@@ -45,7 +45,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </div>
 
       {state?.message && (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
           {state.message}
         </p>
       )}
@@ -54,9 +54,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {pending ? "Memproses…" : isSignup ? "Daftar" : "Masuk"}
       </button>
 
-      <p className="text-center text-sm text-stone-500">
+      <p className="text-center text-sm text-ink-muted">
         {isSignup ? "Sudah punya akun? " : "Belum punya akun? "}
-        <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-stone-900 underline">
+        <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-accent-ink underline underline-offset-4 hover:no-underline">
           {isSignup ? "Masuk" : "Daftar"}
         </Link>
       </p>

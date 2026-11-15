@@ -38,9 +38,9 @@ export default async function DashboardPage() {
 
   if (apps.length === 0) {
     return (
-      <div className="card mx-auto max-w-lg p-10 text-center">
+      <div className="card mx-auto mt-6 max-w-lg p-10 text-center">
         <h1 className="text-xl font-semibold">Halo, {user.name}</h1>
-        <p className="mt-2 text-stone-600">Belum ada lamaran. Tambahkan lowongan pertamamu.</p>
+        <p className="mt-2 text-ink-secondary">Belum ada lamaran. Tambahkan lowongan pertamamu.</p>
         <Link href="/applications/new" className="btn-primary mt-6">+ Tambah lamaran</Link>
       </div>
     );
@@ -48,7 +48,10 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Halo, {user.name}</h1>
+      <div>
+        <h1 className="page-title">Halo, {user.name}</h1>
+        <p className="page-subtitle">Ringkasan perjalanan lamaran kerjamu.</p>
+      </div>
 
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi label="Total lamaran" value={stats.total} hint={`${stats.submitted} sudah dikirim`} />
@@ -58,34 +61,38 @@ export default async function DashboardPage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section className="card p-5">
-          <h2 className="font-medium">Lamaran dikirim per minggu</h2>
-          <div className="mt-6 flex gap-3">
+        <section className="card p-5 sm:p-6">
+          <h2 className="section-title">Lamaran dikirim per minggu</h2>
+          <div className="mt-6 flex gap-1.5 sm:gap-3">
             {stats.weekly.map((w) => (
               <div key={w.weekStart.toISOString()} className="flex flex-1 flex-col items-center gap-2">
                 <div className="flex h-36 w-full flex-col justify-end gap-1">
-                  <span className="text-center text-xs tabular-nums text-stone-500">{w.count || ""}</span>
+                  <span className="text-center text-xs tabular-nums text-ink-muted">{w.count || ""}</span>
                   <div
-                    className={`w-full rounded-t-md ${w.count ? "bg-stone-800" : "bg-stone-200"}`}
+                    className={`w-full rounded-t-lg transition-colors duration-200 ${w.count ? "bg-chart hover:bg-accent" : "bg-line"}`}
                     style={{ height: w.count ? `${(w.count / maxWeek) * 85}%` : 2 }}
                   />
                 </div>
-                <span className="text-[11px] text-stone-400">{dateFmt.format(w.weekStart)}</span>
+                <span className="text-center text-[11px] leading-tight text-ink-muted">
+                  {dateFmt.formatToParts(w.weekStart).map((p) =>
+                    p.type === "literal" ? " " : <span key={p.type} className="block sm:inline">{p.value}</span>,
+                  )}
+                </span>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="card p-5">
-          <h2 className="font-medium">Pipeline</h2>
+        <section className="card p-5 sm:p-6">
+          <h2 className="section-title">Pipeline</h2>
           <ul className="mt-4 space-y-3">
             {STATUSES.map((s) => (
               <li key={s} className="flex items-center gap-3 text-sm">
                 <span className={`size-2.5 shrink-0 rounded-full ${STATUS_META[s].dot}`} />
                 <span className="w-20">{STATUS_META[s].label}</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-100">
+                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
                   <div
-                    className={`h-full ${STATUS_META[s].dot}`}
+                    className={`h-full rounded-full ${STATUS_META[s].dot}`}
                     style={{ width: `${(stats.byStatus[s] / stats.total) * 100}%` }}
                   />
                 </div>
@@ -97,41 +104,41 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card p-5">
-          <h2 className="font-medium">Interview mendatang</h2>
+        <section className="card p-5 sm:p-6">
+          <h2 className="section-title">Interview mendatang</h2>
           {interviews.length === 0 ? (
-            <p className="mt-3 text-sm text-stone-500">Belum ada jadwal interview.</p>
+            <p className="mt-3 text-sm text-ink-muted">Belum ada jadwal interview.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-stone-100">
+            <ul className="mt-3 divide-y divide-line">
               {interviews.map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-4 py-2.5 text-sm">
                   <Link href={`/applications/${i.application.id}`} className="hover:underline">
                     <span className="font-medium">{i.application.company}</span>
-                    <span className="text-stone-500"> · {i.message}</span>
+                    <span className="text-ink-muted"> · {i.message}</span>
                   </Link>
-                  <span className="shrink-0 text-stone-500">{dateTimeFmt.format(i.scheduledAt!)}</span>
+                  <span className="shrink-0 text-ink-muted">{dateTimeFmt.format(i.scheduledAt!)}</span>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <section className="card p-5">
-          <h2 className="font-medium">Perlu follow-up</h2>
-          <p className="text-xs text-stone-500">
+        <section className="card p-5 sm:p-6">
+          <h2 className="section-title">Perlu follow-up</h2>
+          <p className="mt-0.5 text-xs text-ink-muted">
             Status Applied tanpa kabar lebih dari {FOLLOW_UP_AFTER_DAYS} hari
           </p>
           {followUps.length === 0 ? (
-            <p className="mt-3 text-sm text-stone-500">Semua lamaran masih segar.</p>
+            <p className="mt-3 text-sm text-ink-muted">Semua lamaran masih segar.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-stone-100">
+            <ul className="mt-3 divide-y divide-line">
               {followUps.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-4 py-2.5 text-sm">
                   <Link href={`/applications/${a.id}`} className="hover:underline">
                     <span className="font-medium">{a.company}</span>
-                    <span className="text-stone-500"> · {a.role}</span>
+                    <span className="text-ink-muted"> · {a.role}</span>
                   </Link>
-                  <span className="shrink-0 text-stone-500">
+                  <span className="shrink-0 text-ink-muted">
                     {Math.floor((now.getTime() - a.updatedAt.getTime()) / 86_400_000)} hari
                   </span>
                 </li>
@@ -147,9 +154,9 @@ export default async function DashboardPage() {
 function Kpi({ label, value, hint }: { label: string; value: React.ReactNode; hint: string }) {
   return (
     <div className="card p-5">
-      <p className="text-sm text-stone-500">{label}</p>
-      <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight">{value}</p>
-      <p className="mt-1 text-xs text-stone-400">{hint}</p>
+      <p className="text-sm text-ink-muted">{label}</p>
+      <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-ink-strong">{value}</p>
+      <p className="mt-1 text-xs text-ink-muted">{hint}</p>
     </div>
   );
 }

@@ -5,11 +5,12 @@ export const STATUSES = ["WISHLIST", "APPLIED", "INTERVIEW", "OFFER", "REJECTED"
 export type Status = (typeof STATUSES)[number];
 
 export const STATUS_META: Record<Status, { label: string; dot: string; badge: string }> = {
-  WISHLIST: { label: "Wishlist", dot: "bg-slate-400", badge: "bg-slate-100 text-slate-700" },
-  APPLIED: { label: "Applied", dot: "bg-sky-500", badge: "bg-sky-100 text-sky-800" },
-  INTERVIEW: { label: "Interview", dot: "bg-amber-500", badge: "bg-amber-100 text-amber-800" },
-  OFFER: { label: "Offer", dot: "bg-emerald-500", badge: "bg-emerald-100 text-emerald-800" },
-  REJECTED: { label: "Rejected", dot: "bg-rose-500", badge: "bg-rose-100 text-rose-800" },
+  // Colors are the status-* tokens in src/app/globals.css.
+  WISHLIST: { label: "Wishlist", dot: "bg-status-wishlist", badge: "bg-status-wishlist-soft text-status-wishlist-ink" },
+  APPLIED: { label: "Applied", dot: "bg-status-applied", badge: "bg-status-applied-soft text-status-applied-ink" },
+  INTERVIEW: { label: "Interview", dot: "bg-status-interview", badge: "bg-status-interview-soft text-status-interview-ink" },
+  OFFER: { label: "Offer", dot: "bg-status-offer", badge: "bg-status-offer-soft text-status-offer-ink" },
+  REJECTED: { label: "Rejected", dot: "bg-status-rejected", badge: "bg-status-rejected-soft text-status-rejected-ink" },
 };
 
 export function isStatus(value: unknown): value is Status {
