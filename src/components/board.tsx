@@ -1,0 +1,176 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState, useTransition } from "react";
+import { moveApplication } from "@/actions/applications";
+import { STATUSES, STATUS_META, moveCard, type Status } from "@/lib/domain";
+
+type BoardCard = {
+  id: string;
+  company: string;
+  role: string;
+  location: string | null;
+  status: Status;
+  position: number;
+  updatedAt: string;
+};
+
+type DropTarget = { status: Status; index: number } | null;
+
+export function Board({ initial }: { initial: BoardCard[] }) {
+  const [cards, setCards] = useState(initial);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [target, setTarget] = useState<DropTarget>(null);
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  // Server is the source of truth: resync when revalidation sends new props.
+  const [synced, setSynced] = useState(initial);
+  if (synced !== initial) {
+    setSynced(initial);
+    setCards(initial);
+  }
+
+  const columns = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const visible = q
+      ? cards.filter((c) => `${c.company} ${c.role} ${c.location ?? ""}`.toLowerCase().includes(q))
+      : cards;
+    return Object.fromEntries(
+      STATUSES.map((s) => [
+        s,
+        visible.filter((c) => c.status === s).sort((a, b) => a.position - b.position),
+      ]),
+    ) as Record<Status, BoardCard[]>;
+  }, [cards, query]);
+
+  function drop() {
+    if (!dragId || !target) return reset();
+    const id = dragId;
+    const { status } = target;
+    // The drop index counts the dragged card itself when moving inside one
+    // column; moveCard expects the index in the column *without* it.
+    const from = columns[status].findIndex((c) => c.id === id);
+    const index = from !== -1 && from < target.index ? target.index - 1 : target.index;
+    const before = cards;
+    // Optimistic update with the same function the server uses.
+    const changes = new Map(moveCard(cards, id, status, index).map((c) => [c.id, c]));
+    setCards(cards.map((c) => ({ ...c, ...changes.get(c.id) })));
+    reset();
+
+    startTransition(async () => {
+      try {
+        await moveApplication(id, status, index);
+        setError(null);
+      } catch {
+        setCards(before);
+        setError("Gagal memindahkan kartu. Coba lagi.");
+      }
+    });
+  }
+
+  function reset() {
+    setDragId(null);
+    setTarget(null);
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Cari perusahaan, posisi, lokasi…"
+          className="input max-w-xs"
+          aria-label="Cari lamaran"
+        />
+        {query && <p className="text-xs text-stone-500">Geser kartu dinonaktifkan saat mencari.</p>}
+        {pending && <span className="text-xs text-stone-500">Menyimpan…</span>}
+        {error && <span role="alert" className="text-xs text-rose-600">{error}</span>}
+      </div>
+
+      <div className="grid grid-flow-col auto-cols-[minmax(210px,1fr)] gap-4 overflow-x-auto pb-4">
+        {STATUSES.map((status) => {
+          const list = columns[status];
+          const isTarget = target?.status === status;
+          return (
+            <section
+              key={status}
+              aria-label={STATUS_META[status].label}
+              onDragOver={(e) => {
+                if (!dragId) return;
+                e.preventDefault();
+                // Dropping on empty space in a column puts the card at the end.
+                // Cards handle their own dragover (and stop propagation).
+                setTarget({ status, index: list.length });
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                drop();
+              }}
+              className={`flex min-h-[60vh] flex-col rounded-xl p-2 transition ${
+                isTarget ? "bg-stone-200/70" : "bg-stone-100"
+              }`}
+            >
+              <header className="flex items-center gap-2 px-2 py-2 text-sm font-medium">
+                <span className={`size-2 shrink-0 rounded-full ${STATUS_META[status].dot}`} />
+                {STATUS_META[status].label}
+                <span className="ml-auto text-xs tabular-nums text-stone-500">{list.length}</span>
+              </header>
+
+              <ol className="flex flex-1 flex-col gap-2">
+                {list.map((card, i) => (
+                  <li
+                    key={card.id}
+                    draggable={!query}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = "move";
+                      setDragId(card.id);
+                    }}
+                    onDragEnd={reset}
+                    onDragOver={(e) => {
+                      if (!dragId) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const after = e.clientY > rect.top + rect.height / 2;
+                      setTarget({ status, index: after ? i + 1 : i });
+                    }}
+                    className={`group relative ${dragId === card.id ? "opacity-40" : ""}`}
+                  >
+                    {isTarget && target.index === i && <DropLine />}
+                    <Link
+                      href={`/applications/${card.id}`}
+                      draggable={false}
+                      className="block rounded-lg border border-stone-200 bg-white p-3 shadow-sm transition hover:border-stone-400"
+                    >
+                      <p className="font-medium leading-snug">{card.company}</p>
+                      <p className="text-sm text-stone-600">{card.role}</p>
+                      {card.location && <p className="mt-1 text-xs text-stone-400">{card.location}</p>}
+                    </Link>
+                    {isTarget && target.index === list.length && i === list.length - 1 && <DropLine bottom />}
+                  </li>
+                ))}
+                {list.length === 0 && (
+                  <li className="rounded-lg border border-dashed border-stone-300 p-4 text-center text-xs text-stone-400">
+                    {isTarget ? "Lepas di sini" : "Kosong"}
+                  </li>
+                )}
+              </ol>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function DropLine({ bottom = false }: { bottom?: boolean }) {
+  return (
+    <div
+      className={`absolute inset-x-0 h-0.5 rounded bg-stone-900 ${bottom ? "-bottom-1.5" : "-top-1.5"}`}
+    />
+  );
+}

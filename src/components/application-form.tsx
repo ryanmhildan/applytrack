@@ -1,0 +1,108 @@
+"use client";
+
+import { useActionState } from "react";
+import { STATUSES, STATUS_META, type Status } from "@/lib/domain";
+import type { FormState } from "@/lib/validation";
+
+export type ApplicationDefaults = {
+  company?: string;
+  role?: string;
+  location?: string | null;
+  source?: string | null;
+  jobUrl?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  status?: Status;
+  appliedAt?: string | null; // yyyy-mm-dd
+};
+
+type Action = (state: FormState, formData: FormData) => Promise<FormState>;
+
+export function ApplicationForm({
+  action,
+  defaults = {},
+  submitLabel,
+  version = "",
+}: {
+  action: Action;
+  defaults?: ApplicationDefaults;
+  submitLabel: string;
+  /** Changes when the record changes on the server (e.g. updatedAt). */
+  version?: string;
+}) {
+  const [state, formAction, pending] = useActionState(action, undefined);
+  // After a failed submit, show what the user typed instead of the originals.
+  const v = state?.ok ? undefined : state?.values;
+  const val = (name: keyof ApplicationDefaults) => (v ? v[name] ?? "" : (defaults[name] ?? ""));
+  const err = (name: string) =>
+    state?.errors?.[name]?.[0] && <p className="field-error">{state.errors[name]![0]}</p>;
+
+  return (
+    // Remount the fields when a new result arrives or the record changes on the
+    // server, so defaultValue is applied again.
+    <form key={`${version}:${JSON.stringify(v ?? null)}`} action={formAction} className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="company" className="label">Perusahaan *</label>
+          <input id="company" name="company" className="input" defaultValue={val("company")} required />
+          {err("company")}
+        </div>
+        <div>
+          <label htmlFor="role" className="label">Posisi *</label>
+          <input id="role" name="role" className="input" defaultValue={val("role")} required />
+          {err("role")}
+        </div>
+        <div>
+          <label htmlFor="location" className="label">Lokasi</label>
+          <input id="location" name="location" className="input" placeholder="Jakarta · Remote" defaultValue={val("location")} />
+          {err("location")}
+        </div>
+        <div>
+          <label htmlFor="source" className="label">Sumber lowongan</label>
+          <input id="source" name="source" className="input" placeholder="LinkedIn, Glints, referral…" defaultValue={val("source")} />
+          {err("source")}
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="jobUrl" className="label">Link lowongan</label>
+          <input id="jobUrl" name="jobUrl" type="url" className="input" placeholder="https://" defaultValue={val("jobUrl")} />
+          {err("jobUrl")}
+        </div>
+        <div>
+          <label htmlFor="salaryMin" className="label">Gaji min (Rp/bulan)</label>
+          <input id="salaryMin" name="salaryMin" type="number" min={0} step={100000} className="input" defaultValue={val("salaryMin")} />
+          {err("salaryMin")}
+        </div>
+        <div>
+          <label htmlFor="salaryMax" className="label">Gaji max (Rp/bulan)</label>
+          <input id="salaryMax" name="salaryMax" type="number" min={0} step={100000} className="input" defaultValue={val("salaryMax")} />
+          {err("salaryMax")}
+        </div>
+        <div>
+          <label htmlFor="status" className="label">Status</label>
+          <select id="status" name="status" className="input" defaultValue={val("status") || "WISHLIST"}>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>{STATUS_META[s].label}</option>
+            ))}
+          </select>
+          {err("status")}
+        </div>
+        <div>
+          <label htmlFor="appliedAt" className="label">Tanggal melamar</label>
+          <input id="appliedAt" name="appliedAt" type="date" className="input" defaultValue={val("appliedAt")} />
+          {err("appliedAt")}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={pending} className="btn-primary">
+          {pending ? "Menyimpan…" : submitLabel}
+        </button>
+        {state?.message && (
+          <p role="status" className={state.ok ? "text-sm text-emerald-700" : "text-sm text-rose-600"}>
+            {state.message}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}
