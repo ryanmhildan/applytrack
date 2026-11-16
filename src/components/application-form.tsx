@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { STATUSES, STATUS_META, type Status } from "@/lib/domain";
 import type { FormState } from "@/lib/validation";
+import { useI18n } from "@/i18n/client";
 
 export type ApplicationDefaults = {
   company?: string;
@@ -31,6 +32,8 @@ export function ApplicationForm({
   version?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const { t } = useI18n();
+  const f = t.application.fields;
   // After a failed submit, show what the user typed instead of the originals.
   const v = state?.ok ? undefined : state?.values;
   const val = (name: keyof ApplicationDefaults) => (v ? v[name] ?? "" : (defaults[name] ?? ""));
@@ -43,42 +46,42 @@ export function ApplicationForm({
     <form key={`${version}:${JSON.stringify(v ?? null)}`} action={formAction} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="company" className="label">Perusahaan *</label>
+          <label htmlFor="company" className="label">{f.company}</label>
           <input id="company" name="company" className="input" defaultValue={val("company")} required />
           {err("company")}
         </div>
         <div>
-          <label htmlFor="role" className="label">Posisi *</label>
+          <label htmlFor="role" className="label">{f.role}</label>
           <input id="role" name="role" className="input" defaultValue={val("role")} required />
           {err("role")}
         </div>
         <div>
-          <label htmlFor="location" className="label">Lokasi</label>
-          <input id="location" name="location" className="input" placeholder="Jakarta · Remote" defaultValue={val("location")} />
+          <label htmlFor="location" className="label">{f.location}</label>
+          <input id="location" name="location" className="input" placeholder={f.locationPlaceholder} defaultValue={val("location")} />
           {err("location")}
         </div>
         <div>
-          <label htmlFor="source" className="label">Sumber lowongan</label>
-          <input id="source" name="source" className="input" placeholder="LinkedIn, Glints, referral…" defaultValue={val("source")} />
+          <label htmlFor="source" className="label">{f.source}</label>
+          <input id="source" name="source" className="input" placeholder={f.sourcePlaceholder} defaultValue={val("source")} />
           {err("source")}
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="jobUrl" className="label">Link lowongan</label>
+          <label htmlFor="jobUrl" className="label">{f.jobUrl}</label>
           <input id="jobUrl" name="jobUrl" type="url" className="input" placeholder="https://" defaultValue={val("jobUrl")} />
           {err("jobUrl")}
         </div>
         <div>
-          <label htmlFor="salaryMin" className="label">Gaji min (Rp/bulan)</label>
+          <label htmlFor="salaryMin" className="label">{f.salaryMin}</label>
           <input id="salaryMin" name="salaryMin" type="number" min={0} step={100000} className="input" defaultValue={val("salaryMin")} />
           {err("salaryMin")}
         </div>
         <div>
-          <label htmlFor="salaryMax" className="label">Gaji max (Rp/bulan)</label>
+          <label htmlFor="salaryMax" className="label">{f.salaryMax}</label>
           <input id="salaryMax" name="salaryMax" type="number" min={0} step={100000} className="input" defaultValue={val("salaryMax")} />
           {err("salaryMax")}
         </div>
         <div>
-          <label htmlFor="status" className="label">Status</label>
+          <label htmlFor="status" className="label">{f.status}</label>
           <select id="status" name="status" className="input" defaultValue={val("status") || "WISHLIST"}>
             {STATUSES.map((s) => (
               <option key={s} value={s}>{STATUS_META[s].label}</option>
@@ -87,7 +90,7 @@ export function ApplicationForm({
           {err("status")}
         </div>
         <div>
-          <label htmlFor="appliedAt" className="label">Tanggal melamar</label>
+          <label htmlFor="appliedAt" className="label">{f.appliedAt}</label>
           <input id="appliedAt" name="appliedAt" type="date" className="input" defaultValue={val("appliedAt")} />
           {err("appliedAt")}
         </div>
@@ -95,7 +98,7 @@ export function ApplicationForm({
 
       <div className="flex items-center gap-3">
         <button type="submit" disabled={pending} className="btn-primary">
-          {pending ? "Menyimpan…" : submitLabel}
+          {pending ? t.common.saving : submitLabel}
         </button>
         {state?.message && (
           <p role="status" className={state.ok ? "text-sm text-success" : "text-sm text-error"}>

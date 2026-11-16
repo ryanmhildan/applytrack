@@ -3,9 +3,11 @@ import { requireUser } from "@/lib/dal";
 import { avatarUrl } from "@/lib/avatar-url";
 import { NavLink } from "@/components/nav-link";
 import { UserMenu } from "@/components/user-menu";
+import { Preferences } from "@/components/preferences";
+import { getI18n } from "@/i18n/server";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const user = await requireUser();
+  const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -15,13 +17,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <span aria-hidden className="size-2.5 rounded-full bg-accent" />
             ApplyTrack
           </Link>
-          <nav aria-label="Navigasi utama" className="order-last flex w-full gap-1 text-sm sm:order-none sm:w-auto">
-            <NavLink href="/dashboard">Dashboard</NavLink>
-            <NavLink href="/board">Board</NavLink>
+          <nav aria-label={t.nav.main} className="order-last flex w-full gap-1 text-sm sm:order-none sm:w-auto">
+            <NavLink href="/dashboard">{t.nav.dashboard}</NavLink>
+            <NavLink href="/board">{t.nav.board}</NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-2 text-sm sm:gap-3">
+            {/* On phones these live inside the account menu to save room. */}
+            <Preferences className="hidden sm:flex" />
             <Link href="/applications/new" className="btn-primary py-1.5">
-              <span aria-hidden>+</span> Lamaran
+              <span aria-hidden>+</span> {t.nav.newApplication}
             </Link>
             <UserMenu name={user.name} email={user.email} avatarSrc={avatarUrl(user)} plan={user.plan} />
           </div>

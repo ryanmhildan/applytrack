@@ -3,17 +3,19 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { login, signup } from "@/actions/auth";
+import { useI18n } from "@/i18n/client";
 
 export function AuthForm({ mode, notice }: { mode: "login" | "signup"; notice?: string }) {
   const [state, action, pending] = useActionState(mode === "login" ? login : signup, undefined);
   const isSignup = mode === "signup";
+  const { t } = useI18n();
 
   return (
     <form key={JSON.stringify(state?.values ?? null)} action={action} className="card w-full max-w-sm space-y-5 p-7">
       <div>
-        <h1 className="text-xl font-semibold">{isSignup ? "Buat akun" : "Masuk"}</h1>
+        <h1 className="text-xl font-semibold">{isSignup ? t.auth.signupTitle : t.auth.loginTitle}</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          {isSignup ? "Mulai lacak lamaran kerjamu." : "Selamat datang kembali."}
+          {isSignup ? t.auth.signupSubtitle : t.auth.loginSubtitle}
         </p>
       </div>
 
@@ -26,29 +28,29 @@ export function AuthForm({ mode, notice }: { mode: "login" | "signup"; notice?: 
       {/* A plain link, not <Link>: the route handler redirects off-site to Google. */}
       <a href="/auth/google" className="btn-ghost w-full">
         <GoogleLogo />
-        {isSignup ? "Daftar dengan Google" : "Masuk dengan Google"}
+        {isSignup ? t.auth.googleSignup : t.auth.googleLogin}
       </a>
 
       <div className="flex items-center gap-3 text-xs text-ink-muted" aria-hidden>
         <span className="h-px flex-1 bg-line" />
-        atau dengan email
+        {t.auth.orEmail}
         <span className="h-px flex-1 bg-line" />
       </div>
 
       {isSignup && (
         <div>
-          <label htmlFor="name" className="label">Nama</label>
+          <label htmlFor="name" className="label">{t.auth.name}</label>
           <input id="name" name="name" className="input" autoComplete="name" defaultValue={state?.values?.name} required />
           {state?.errors?.name && <p className="field-error">{state.errors.name[0]}</p>}
         </div>
       )}
       <div>
-        <label htmlFor="email" className="label">Email</label>
+        <label htmlFor="email" className="label">{t.auth.email}</label>
         <input id="email" name="email" type="email" className="input" autoComplete="email" defaultValue={state?.values?.email} required />
         {state?.errors?.email && <p className="field-error">{state.errors.email[0]}</p>}
       </div>
       <div>
-        <label htmlFor="password" className="label">Password</label>
+        <label htmlFor="password" className="label">{t.auth.password}</label>
         <input
           id="password"
           name="password"
@@ -69,13 +71,13 @@ export function AuthForm({ mode, notice }: { mode: "login" | "signup"; notice?: 
       )}
 
       <button type="submit" disabled={pending} className="btn-primary w-full">
-        {pending ? "Memproses…" : isSignup ? "Daftar" : "Masuk"}
+        {pending ? t.auth.processing : isSignup ? t.auth.signupButton : t.auth.loginButton}
       </button>
 
       <p className="text-center text-sm text-ink-muted">
-        {isSignup ? "Sudah punya akun? " : "Belum punya akun? "}
+        {isSignup ? t.auth.haveAccount : t.auth.noAccount}
         <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-accent-ink underline underline-offset-4 hover:no-underline">
-          {isSignup ? "Masuk" : "Daftar"}
+          {isSignup ? t.auth.switchToLogin : t.auth.switchToSignup}
         </Link>
       </p>
     </form>

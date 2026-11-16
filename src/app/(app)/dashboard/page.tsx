@@ -3,21 +3,24 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { STATUSES, STATUS_META, computeStats, needsFollowUp } from "@/lib/domain";
+import { getI18n } from "@/i18n/server";
+import { StatusIcon } from "@/components/status-icon";
 
-export const metadata: Metadata = { title: "Dashboard" };
-
-const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" });
-const dateTimeFmt = new Intl.DateTimeFormat("id-ID", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t.meta.dashboard };
+}
 
 export default async function DashboardPage() {
-  const user = await requireUser();
+  const [user, { t, intl }] = await Promise.all([requireUser(), getI18n()]);
   const now = new Date();
+  const dateFmt = new Intl.DateTimeFormat(intl, { day: "numeric", month: "short" });
+  const dateTimeFmt = new Intl.DateTimeFormat(intl, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   const [apps, interviews] = await Promise.all([
     db.application.findMany({
@@ -39,9 +42,9 @@ export default async function DashboardPage() {
   if (apps.length === 0) {
     return (
       <div className="card mx-auto mt-6 max-w-lg p-10 text-center">
-        <h1 className="text-xl font-semibold">Halo, {user.name}</h1>
-        <p className="mt-2 text-ink-secondary">Belum ada lamaran. Tambahkan lowongan pertamamu.</p>
-        <Link href="/applications/new" className="btn-primary mt-6">+ Tambah lamaran</Link>
+        <h1 className="text-xl font-semibold">{t.dashboard.emptyTitle(user.name)}</h1>
+        <p className="mt-2 text-ink-secondary">{t.dashboard.emptyBody}</p>
+        <Link href="/applications/new" className="btn-primary mt-6">{t.dashboard.emptyCta}</Link>
       </div>
     );
   }
@@ -49,20 +52,20 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="page-title">Halo, {user.name}</h1>
-        <p className="page-subtitle">Ringkasan perjalanan lamaran kerjamu.</p>
+        <h1 className="page-title">{t.dashboard.greeting(user.name)}</h1>
+        <p className="page-subtitle">{t.dashboard.subtitle}</p>
       </div>
 
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi label="Total lamaran" value={stats.total} hint={`${stats.submitted} sudah dikirim`} />
-        <Kpi label="Response rate" value={`${stats.responseRate}%`} hint="dapat balasan dari perusahaan" />
-        <Kpi label="Interview rate" value={`${stats.interviewRate}%`} hint="lanjut ke tahap interview" />
-        <Kpi label="Offer" value={stats.byStatus.OFFER} hint={`${stats.offerRate}% dari yang dikirim`} />
+        <Kpi label={t.dashboard.kpiTotal} value={stats.total} hint={t.dashboard.kpiTotalHint(stats.submitted)} />
+        <Kpi label={t.dashboard.kpiResponse} value={`${stats.responseRate}%`} hint={t.dashboard.kpiResponseHint} />
+        <Kpi label={t.dashboard.kpiInterview} value={`${stats.interviewRate}%`} hint={t.dashboard.kpiInterviewHint} />
+        <Kpi label={t.dashboard.kpiOffer} value={stats.byStatus.OFFER} hint={t.dashboard.kpiOfferHint(stats.offerRate)} />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section className="card p-5 sm:p-6">
-          <h2 className="section-title">Lamaran dikirim per minggu</h2>
+          <h2 className="section-title">{t.dashboard.weekly}</h2>
           <div className="mt-6 flex gap-1.5 sm:gap-3">
             {stats.weekly.map((w) => (
               <div key={w.weekStart.toISOString()} className="flex flex-1 flex-col items-center gap-2">
@@ -84,11 +87,11 @@ export default async function DashboardPage() {
         </section>
 
         <section className="card p-5 sm:p-6">
-          <h2 className="section-title">Pipeline</h2>
+          <h2 className="section-title">{t.dashboard.pipeline}</h2>
           <ul className="mt-4 space-y-3">
             {STATUSES.map((s) => (
               <li key={s} className="flex items-center gap-3 text-sm">
-                <span className={`size-2.5 shrink-0 rounded-full ${STATUS_META[s].dot}`} />
+                <StatusIcon status={s} className="size-6 rounded-lg" />
                 <span className="w-20">{STATUS_META[s].label}</span>
                 <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
                   <div
@@ -105,9 +108,9 @@ export default async function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card p-5 sm:p-6">
-          <h2 className="section-title">Interview mendatang</h2>
+          <h2 className="section-title">{t.dashboard.upcoming}</h2>
           {interviews.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">Belum ada jadwal interview.</p>
+            <p className="mt-3 text-sm text-ink-muted">{t.dashboard.noInterviews}</p>
           ) : (
             <ul className="mt-3 divide-y divide-line">
               {interviews.map((i) => (
@@ -124,13 +127,13 @@ export default async function DashboardPage() {
         </section>
 
         <section className="card p-5 sm:p-6">
-          <h2 className="section-title">Perlu follow-up</h2>
+          <h2 className="section-title">{t.dashboard.followUp}</h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Status Applied tanpa kabar lebih dari {user.followUpDays} hari ·{" "}
-            <Link href="/settings" className="underline underline-offset-2 hover:text-ink-secondary">ubah</Link>
+            {t.dashboard.followUpHint(user.followUpDays)}{" "}
+            <Link href="/settings" className="underline underline-offset-2 hover:text-ink-secondary">{t.dashboard.followUpChange}</Link>
           </p>
           {followUps.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">Semua lamaran masih segar.</p>
+            <p className="mt-3 text-sm text-ink-muted">{t.dashboard.allFresh}</p>
           ) : (
             <ul className="mt-3 divide-y divide-line">
               {followUps.map((a) => (
@@ -140,7 +143,7 @@ export default async function DashboardPage() {
                     <span className="text-ink-muted"> · {a.role}</span>
                   </Link>
                   <span className="shrink-0 text-ink-muted">
-                    {Math.floor((now.getTime() - a.updatedAt.getTime()) / 86_400_000)} hari
+                    {t.common.days(Math.floor((now.getTime() - a.updatedAt.getTime()) / 86_400_000))}
                   </span>
                 </li>
               ))}

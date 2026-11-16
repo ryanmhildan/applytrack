@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import type { JobSource } from "@/lib/job-sources";
+import { useI18n } from "@/i18n/client";
 
 const BOX = "inline-flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md";
 
 /** Small logo for where a job posting came from, with the source name as tooltip. */
 export function SourceLogo({ source }: { source: JobSource }) {
   const [failed, setFailed] = useState(false);
-  const label = `Sumber: ${source.name}`;
+  const { t } = useI18n();
+  const label = t.board.source(source.name);
 
   if (source.kind === "platform" && !failed) {
     return (

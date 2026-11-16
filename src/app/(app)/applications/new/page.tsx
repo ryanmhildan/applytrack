@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import { createApplication } from "@/actions/applications";
 import { ApplicationForm } from "@/components/application-form";
+import { getI18n } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Lamaran baru" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t.meta.newApplication };
+}
 
-export default function NewApplicationPage() {
+export default async function NewApplicationPage() {
+  const { t } = await getI18n();
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="page-title">Lamaran baru</h1>
-        <p className="page-subtitle">Simpan lowongan yang kamu incar atau sudah kamu lamar.</p>
+        <h1 className="page-title">{t.application.newTitle}</h1>
+        <p className="page-subtitle">{t.application.newSubtitle}</p>
       </div>
       <div className="card p-4 sm:p-6">
-        <ApplicationForm action={createApplication} submitLabel="Simpan lamaran" />
+        <ApplicationForm action={createApplication} submitLabel={t.application.saveNew} />
       </div>
     </div>
   );

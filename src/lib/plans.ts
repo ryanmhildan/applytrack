@@ -10,31 +10,24 @@ export type PlanInfo = {
   price: number;
   /** Maximum applications an account can hold; null = unlimited. */
   maxApplications: number | null;
-  tagline: string;
-  perks: string[];
 };
+// Taglines and perks are UI text: see `plans.info` in src/i18n/dictionaries.
 
 export const PLAN_INFO: Record<PlanId, PlanInfo> = {
   FREE: {
     label: "Free",
     price: 0,
     maxApplications: 30,
-    tagline: "Untuk mulai merapikan lamaran.",
-    perks: ["Hingga 30 lamaran", "Board Kanban & timeline", "Dashboard & pengingat follow-up"],
   },
   PLUS: {
     label: "Plus",
     price: 29_000,
     maxApplications: 200,
-    tagline: "Untuk pencari kerja yang aktif melamar.",
-    perks: ["Hingga 200 lamaran", "Semua fitur Free", "Badge Plus di profil"],
   },
   PRO: {
     label: "Pro",
     price: 59_000,
     maxApplications: null,
-    tagline: "Tanpa batas, untuk pencarian intensif.",
-    perks: ["Lamaran tanpa batas", "Semua fitur Plus", "Badge Pro di profil"],
   },
 };
 

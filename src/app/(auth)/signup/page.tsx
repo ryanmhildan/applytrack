@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { AuthForm } from "@/components/auth-form";
-import { authNotice } from "@/lib/auth-notices";
+import { getI18n } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Daftar" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t.meta.signup };
+}
 
 export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
-  const { error } = await searchParams;
-  return <AuthForm mode="signup" notice={authNotice(error)} />;
+  const [{ error }, { t }] = await Promise.all([searchParams, getI18n()]);
+  return <AuthForm mode="signup" notice={typeof error === "string" ? t.auth.googleErrors[error] : undefined} />;
 }

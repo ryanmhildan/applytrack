@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { Board } from "@/components/board";
+import { getI18n } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Board" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t.meta.board };
+}
 
 export default async function BoardPage() {
-  const user = await requireUser();
+  const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
   const apps = await db.application.findMany({
     where: { userId: user.id },
     orderBy: { position: "asc" },
@@ -26,8 +29,8 @@ export default async function BoardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="page-title">Board</h1>
-        <p className="page-subtitle">Geser kartu ke kolom lain saat ada kemajuan.</p>
+        <h1 className="page-title">{t.meta.board}</h1>
+        <p className="page-subtitle">{t.board.subtitle}</p>
       </div>
       <Board initial={apps.map((a) => ({ ...a, updatedAt: a.updatedAt.toISOString() }))} />
     </div>

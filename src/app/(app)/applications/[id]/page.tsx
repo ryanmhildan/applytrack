@@ -3,23 +3,28 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateApplication } from "@/actions/applications";
 import { getOwnedApplication } from "@/lib/dal";
-import { STATUS_META, formatSalary } from "@/lib/domain";
+import { STATUSES, STATUS_META, formatSalary } from "@/lib/domain";
 import { ApplicationForm } from "@/components/application-form";
 import { DeleteButton, InterviewForm, NoteForm } from "@/components/activity-forms";
+import { getI18n } from "@/i18n/server";
 
 export async function generateMetadata({ params }: PageProps<"/applications/[id]">): Promise<Metadata> {
-  const app = await getOwnedApplication((await params).id);
-  return { title: app ? `${app.company} — ${app.role}` : "Tidak ditemukan" };
+  const [app, { t }] = await Promise.all([params.then((p) => getOwnedApplication(p.id)), getI18n()]);
+  return { title: app ? `${app.company} — ${app.role}` : t.meta.notFound };
 }
-
-const fmt = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
 const ACTIVITY_ICON = { CREATED: "＋", STATUS_CHANGED: "→", NOTE: "✎", INTERVIEW: "◷" } as const;
 
+/** "Added to Wishlist" in the reader's language, also for entries stored by older versions in Indonesian. */
+function createdStatusLabel(message: string) {
+  return STATUSES.map((s) => STATUS_META[s].label).find((label) => message.includes(label)) ?? message;
+}
+
 export default async function ApplicationPage({ params }: PageProps<"/applications/[id]">) {
   const { id } = await params;
-  const app = await getOwnedApplication(id);
+  const [app, { t, intl }] = await Promise.all([getOwnedApplication(id), getI18n()]);
   if (!app) notFound();
+  const fmt = new Intl.DateTimeFormat(intl, { dateStyle: "medium", timeStyle: "short" });
 
   const salary = formatSalary(app.salaryMin, app.salaryMax);
   const meta = STATUS_META[app.status];
@@ -27,7 +32,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
   return (
     <div className="space-y-6">
       <Link href="/board" className="inline-flex items-center gap-1 text-sm text-ink-muted transition hover:text-ink-strong">
-        <span aria-hidden>←</span> Kembali ke board
+        <span aria-hidden>←</span> {t.application.back}
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -43,7 +48,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
           </p>
           {app.jobUrl && (
             <a href={app.jobUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-link underline underline-offset-4 hover:no-underline">
-              Lihat lowongan ↗
+              {t.application.viewPosting}
             </a>
           )}
         </div>
@@ -52,11 +57,11 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
 
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <section className="card p-6">
-          <h2 className="section-title mb-4">Detail</h2>
+          <h2 className="section-title mb-4">{t.application.details}</h2>
           <ApplicationForm
             version={app.updatedAt.toISOString()}
             action={updateApplication.bind(null, app.id)}
-            submitLabel="Simpan perubahan"
+            submitLabel={t.application.saveChanges}
             defaults={{
               ...app,
               appliedAt: app.appliedAt?.toISOString().slice(0, 10) ?? null,
@@ -72,7 +77,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
           </section>
 
           <section className="card p-6">
-            <h2 className="section-title mb-4">Timeline</h2>
+            <h2 className="section-title mb-4">{t.application.timeline}</h2>
             <ol className="space-y-4">
               {app.activities.map((a) => (
                 <li key={a.id} className="flex gap-3 text-sm">
@@ -81,11 +86,19 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
                   </span>
                   <div className="min-w-0">
                     <p className="whitespace-pre-wrap break-words">
-                      {a.type === "INTERVIEW" ? <>Interview: <b>{a.message}</b></> : a.message}
+                      {a.type === "INTERVIEW" ? (
+                        <>
+                          {t.application.interviewPrefix} <b>{a.message}</b>
+                        </>
+                      ) : a.type === "CREATED" ? (
+                        t.application.created(createdStatusLabel(a.message))
+                      ) : (
+                        a.message
+                      )}
                     </p>
                     <p className="text-xs text-ink-muted">
                       {a.type === "INTERVIEW" && a.scheduledAt
-                        ? `Dijadwalkan ${fmt.format(a.scheduledAt)}`
+                        ? t.application.scheduledFor(fmt.format(a.scheduledAt))
                         : fmt.format(a.createdAt)}
                     </p>
                   </div>

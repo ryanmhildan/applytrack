@@ -5,16 +5,18 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { logout } from "@/actions/auth";
 import type { PlanId } from "@/lib/plans";
+import { useI18n } from "@/i18n/client";
 import { Avatar, PlanBadge } from "./avatar";
+import { Preferences } from "./preferences";
 
 const ITEMS = [
-  { href: "/profile", label: "Profil", icon: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10" },
+  { href: "/profile", key: "profile", icon: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10" },
   {
     href: "/settings",
-    label: "Pengaturan",
+    key: "settings",
     icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1",
   },
-];
+] as const;
 
 function MenuIcon({ d }: { d: string }) {
   return (
@@ -35,6 +37,7 @@ export function UserMenu({
   avatarSrc: string | null;
   plan: PlanId;
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -76,7 +79,7 @@ export function UserMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`Menu akun ${name}`}
+        aria-label={t.nav.accountMenu(name)}
         className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong md:pr-2.5"
       >
         <Avatar name={name} src={avatarSrc} />
@@ -90,7 +93,7 @@ export function UserMenu({
         <div
           id={menuId}
           role="menu"
-          aria-label="Menu akun"
+          aria-label={t.nav.accountMenuLabel}
           className="absolute right-0 z-30 mt-2 w-64 origin-top-right animate-rise rounded-2xl border border-line bg-surface p-1.5 shadow-lift"
           style={{ animationDuration: "0.18s" }}
         >
@@ -114,14 +117,18 @@ export function UserMenu({
               }`}
             >
               <MenuIcon d={item.icon} />
-              {item.label}
+              {t.nav[item.key]}
             </Link>
           ))}
+          {/* Phones: language and theme are not in the header. */}
+          <div className="flex justify-end px-2.5 py-1.5 sm:hidden">
+            <Preferences />
+          </div>
           <div className="my-1 h-px bg-line" />
           <form action={logout}>
             <button role="menuitem" className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink transition hover:bg-danger-soft hover:text-danger">
               <MenuIcon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-              Keluar
+              {t.nav.logout}
             </button>
           </form>
         </div>

@@ -12,6 +12,7 @@ import {
 import { FOLLOW_UP_DAYS_RANGE } from "@/lib/domain";
 import { PLANS, PLAN_INFO, quotaUsage, rupiah, type PlanId } from "@/lib/plans";
 import type { FormState } from "@/lib/validation";
+import { useI18n } from "@/i18n/client";
 import { Avatar, PlanBadge } from "./avatar";
 
 function FieldError({ state, name }: { state: FormState; name: string }) {
@@ -27,6 +28,7 @@ function Saved({ state }: { state: FormState }) {
 
 export function PhotoForm({ name, src, hasUpload }: { name: string; src: string | null; hasUpload: boolean }) {
   const [state, action, pending] = useActionState(updateAvatar, undefined);
+  const { t } = useI18n();
   const [preview, setPreview] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -44,7 +46,7 @@ export function PhotoForm({ name, src, hasUpload }: { name: string; src: string 
       <div className="relative self-start">
         <Avatar name={name} src={shown} className="size-20 text-2xl" />
         {pending && (
-          <span className="absolute inset-0 grid place-items-center rounded-full bg-ink/40 text-xs font-medium text-on-ink">…</span>
+          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-xs font-medium text-white">…</span>
         )}
       </div>
       <div className="space-y-2">
@@ -69,11 +71,11 @@ export function PhotoForm({ name, src, hasUpload }: { name: string; src: string 
           />
           <div className="flex flex-wrap gap-2">
             <label htmlFor="photo" className={`btn-ghost cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`}>
-              {pending ? "Mengunggah…" : src ? "Ganti foto" : "Unggah foto"}
+              {pending ? t.profile.uploading : src ? t.profile.change : t.profile.upload}
             </label>
             {hasUpload && (
               <button name="intent" value="remove" disabled={pending} className="btn-ghost text-danger">
-                Hapus foto
+                {t.profile.remove}
               </button>
             )}
           </div>
@@ -83,7 +85,7 @@ export function PhotoForm({ name, src, hasUpload }: { name: string; src: string 
         ) : state?.ok ? (
           <p role="status" className="text-sm text-success">{state.message}</p>
         ) : (
-          <p className="text-xs text-ink-muted">JPG, PNG, WebP, atau HEIC, maksimal 5 MB. Foto dipotong persegi otomatis.</p>
+          <p className="text-xs text-ink-muted">{t.profile.photoHint}</p>
         )}
       </div>
     </div>
@@ -92,6 +94,7 @@ export function PhotoForm({ name, src, hasUpload }: { name: string; src: string 
 
 export function PlanPicker({ current, used, canSwitch }: { current: PlanId; used: number; canSwitch: boolean }) {
   const [state, action, pending] = useActionState(changePlan, undefined);
+  const { t } = useI18n();
   const max = PLAN_INFO[current].maxApplications;
   const usage = quotaUsage(current, used);
 
@@ -99,11 +102,11 @@ export function PlanPicker({ current, used, canSwitch }: { current: PlanId; used
     <div className="space-y-5">
       <div>
         <div className="flex items-baseline justify-between gap-3 text-sm">
-          <span className="text-ink-secondary">Pemakaian lamaran</span>
-          <span className="font-medium tabular-nums text-ink-strong">{max === null ? `${used} · tanpa batas` : `${used} / ${max}`}</span>
+          <span className="text-ink-secondary">{t.plans.usage}</span>
+          <span className="font-medium tabular-nums text-ink-strong">{max === null ? t.plans.unlimited(used) : `${used} / ${max}`}</span>
         </div>
         {max !== null && (
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={used} aria-label="Pemakaian lamaran">
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={used} aria-label={t.plans.usage}>
             <div className={`h-full rounded-full ${usage >= 0.9 ? "bg-status-rejected" : "bg-accent"}`} style={{ width: `${Math.max(usage * 100, 2)}%` }} />
           </div>
         )}
@@ -112,6 +115,8 @@ export function PlanPicker({ current, used, canSwitch }: { current: PlanId; used
       <form action={action} className="grid gap-3 md:grid-cols-3">
         {PLANS.map((id) => {
           const info = PLAN_INFO[id];
+          const copy = t.plans.info[id];
+          const higher = PLANS.indexOf(id) > PLANS.indexOf(current);
           const active = id === current;
           return (
             <div
@@ -120,15 +125,15 @@ export function PlanPicker({ current, used, canSwitch }: { current: PlanId; used
             >
               <div className="flex items-center justify-between gap-2">
                 <PlanBadge plan={id} />
-                {active && <span className="text-xs font-medium text-accent-ink">Paket kamu</span>}
+                {active && <span className="text-xs font-medium text-accent-ink">{t.plans.current}</span>}
               </div>
               <p className="mt-3 text-xl font-semibold text-ink-strong">
-                {info.price === 0 ? "Gratis" : rupiah.format(info.price)}
-                {info.price > 0 && <span className="text-sm font-normal text-ink-muted">/bulan</span>}
+                {info.price === 0 ? t.plans.free : rupiah.format(info.price)}
+                {info.price > 0 && <span className="text-sm font-normal text-ink-muted">{t.plans.perMonth}</span>}
               </p>
-              <p className="mt-1 text-xs text-ink-muted">{info.tagline}</p>
+              <p className="mt-1 text-xs text-ink-muted">{copy.tagline}</p>
               <ul className="mt-3 flex-1 space-y-1.5 text-sm text-ink-secondary">
-                {info.perks.map((perk) => (
+                {copy.perks.map((perk) => (
                   <li key={perk} className="flex gap-2">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden>
                       <path d="M20 6 9 17l-5-5" />
@@ -142,9 +147,9 @@ export function PlanPicker({ current, used, canSwitch }: { current: PlanId; used
                   name="plan"
                   value={id}
                   disabled={pending || !canSwitch}
-                  className={`mt-4 w-full ${PLANS.indexOf(id) > PLANS.indexOf(current) ? "btn-primary" : "btn-ghost"}`}
+                  className={`mt-4 w-full ${higher ? "btn-primary" : "btn-ghost"}`}
                 >
-                  {!canSwitch ? "Segera hadir" : PLANS.indexOf(id) > PLANS.indexOf(current) ? `Upgrade ke ${info.label}` : `Pindah ke ${info.label}`}
+                  {!canSwitch ? t.plans.comingSoon : higher ? t.plans.upgradeTo(info.label) : t.plans.switchTo(info.label)}
                 </button>
               )}
             </div>
@@ -157,7 +162,7 @@ export function PlanPicker({ current, used, canSwitch }: { current: PlanId; used
       )}
       {canSwitch && (
         <p className="text-xs text-ink-muted">
-          Mode development: paket bisa diganti bebas untuk mencoba batas dan badge. Di produksi tombol ini menunggu integrasi pembayaran.
+          {t.plans.devNote}
         </p>
       )}
     </div>
@@ -166,22 +171,23 @@ export function PlanPicker({ current, used, canSwitch }: { current: PlanId; used
 
 export function ProfileForm({ name, email }: { name: string; email: string }) {
   const [state, action, pending] = useActionState(updateProfile, undefined);
+  const { t } = useI18n();
   const value = state?.ok ? undefined : state?.values?.name;
 
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label htmlFor="name" className="label">Nama</label>
+        <label htmlFor="name" className="label">{t.profile.name}</label>
         <input key={value ?? name} id="name" name="name" className="input" autoComplete="name" defaultValue={value ?? name} required />
         <FieldError state={state} name="name" />
       </div>
       <div>
-        <label htmlFor="email" className="label">Email</label>
+        <label htmlFor="email" className="label">{t.profile.email}</label>
         <input id="email" className="input cursor-not-allowed bg-surface-muted text-ink-secondary" value={email} readOnly aria-describedby="email-hint" />
-        <p id="email-hint" className="mt-1 text-xs text-ink-muted">Email dipakai untuk masuk dan tidak bisa diubah.</p>
+        <p id="email-hint" className="mt-1 text-xs text-ink-muted">{t.profile.emailHint}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} className="btn-primary">{pending ? "Menyimpan…" : "Simpan profil"}</button>
+        <button disabled={pending} className="btn-primary">{pending ? t.common.saving : t.profile.saveProfile}</button>
         <Saved state={state} />
       </div>
     </form>
@@ -190,12 +196,13 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
 
 export function PreferencesForm({ followUpDays }: { followUpDays: number }) {
   const [state, action, pending] = useActionState(updatePreferences, undefined);
+  const { t } = useI18n();
   const value = state?.ok ? undefined : state?.values?.followUpDays;
 
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label htmlFor="followUpDays" className="label">Ingatkan follow-up setelah</label>
+        <label htmlFor="followUpDays" className="label">{t.settings.followUpLabel}</label>
         <div className="flex items-center gap-2">
           <input
             key={value ?? followUpDays}
@@ -209,15 +216,15 @@ export function PreferencesForm({ followUpDays }: { followUpDays: number }) {
             className="input w-24"
             aria-describedby="followUpDays-hint"
           />
-          <span className="text-sm text-ink-secondary">hari tanpa kabar</span>
+          <span className="text-sm text-ink-secondary">{t.settings.followUpUnit}</span>
         </div>
         <FieldError state={state} name="followUpDays" />
         <p id="followUpDays-hint" className="mt-1 text-xs text-ink-muted">
-          Lamaran berstatus Applied yang tidak berubah selama ini muncul di &ldquo;Perlu follow-up&rdquo; pada dashboard.
+          {t.settings.followUpHelp}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} className="btn-primary">{pending ? "Menyimpan…" : "Simpan"}</button>
+        <button disabled={pending} className="btn-primary">{pending ? t.common.saving : t.common.save}</button>
         <Saved state={state} />
       </div>
     </form>
@@ -226,6 +233,7 @@ export function PreferencesForm({ followUpDays }: { followUpDays: number }) {
 
 export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const [state, action, pending] = useActionState(changePassword, undefined);
+  const { t } = useI18n();
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state?.ok) ref.current?.reset();
@@ -235,27 +243,27 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
     <form ref={ref} action={action} className="space-y-4">
       {hasPassword && (
         <div>
-          <label htmlFor="currentPassword" className="label">Password saat ini</label>
+          <label htmlFor="currentPassword" className="label">{t.settings.currentPassword}</label>
           <input id="currentPassword" name="currentPassword" type="password" className="input" autoComplete="current-password" required />
           <FieldError state={state} name="currentPassword" />
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="newPassword" className="label">Password baru</label>
+          <label htmlFor="newPassword" className="label">{t.settings.newPassword}</label>
           <input id="newPassword" name="newPassword" type="password" className="input" autoComplete="new-password" required />
           {state?.errors?.newPassword?.map((e) => <p key={e} className="field-error">{e}</p>)}
         </div>
         <div>
-          <label htmlFor="confirmPassword" className="label">Ulangi password baru</label>
+          <label htmlFor="confirmPassword" className="label">{t.settings.confirmPassword}</label>
           <input id="confirmPassword" name="confirmPassword" type="password" className="input" autoComplete="new-password" required />
           <FieldError state={state} name="confirmPassword" />
         </div>
       </div>
-      <p className="text-xs text-ink-muted">Minimal 8 karakter, mengandung huruf dan angka.</p>
+      <p className="text-xs text-ink-muted">{t.settings.passwordRules}</p>
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={pending} className="btn-primary">
-          {pending ? "Menyimpan…" : hasPassword ? "Ganti password" : "Buat password"}
+          {pending ? t.common.saving : hasPassword ? t.settings.changePassword : t.settings.createPassword}
         </button>
         <Saved state={state} />
       </div>
@@ -265,23 +273,24 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
 
 export function DeleteAccountForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState(deleteAccount, undefined);
+  const { t } = useI18n();
 
   return (
     <form
       action={action}
       onSubmit={(e) => {
-        if (!confirm("Hapus akun beserta semua lamaran? Tindakan ini tidak bisa dibatalkan.")) e.preventDefault();
+        if (!confirm(t.settings.confirmDelete)) e.preventDefault();
       }}
       className="space-y-3"
     >
       <div>
         <label htmlFor="confirmEmail" className="label">
-          Ketik <span className="font-semibold text-ink-strong">{email}</span> untuk konfirmasi
+          {t.settings.typeEmail} <span className="font-semibold text-ink-strong">{email}</span> {t.settings.toConfirm}
         </label>
         <input id="confirmEmail" name="confirmEmail" className="input" autoComplete="off" spellCheck={false} required />
         <FieldError state={state} name="confirmEmail" />
       </div>
-      <button disabled={pending} className="btn-danger">{pending ? "Menghapus…" : "Hapus akun permanen"}</button>
+      <button disabled={pending} className="btn-danger">{pending ? t.settings.deleting : t.settings.deleteAccount}</button>
     </form>
   );
 }

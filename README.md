@@ -13,6 +13,7 @@ Aplikasi web untuk melacak lamaran kerja, dari lowongan yang baru disimpan sampa
 - **Dashboard**: total lamaran, *response rate*, *interview rate*, jumlah offer, grafik lamaran per minggu, interview mendatang, dan daftar lamaran yang perlu di-follow-up (status *Applied* tanpa kabar ≥ 14 hari, bisa diatur per akun).
 - **Profil & pengaturan**: foto profil (diunggah, dipotong 256×256 dan di-encode ulang ke WebP oleh `sharp`, atau foto Google), ganti nama, buat/ganti password, atur pengingat follow-up, dan hapus akun.
 - **Paket akun Free / Plus / Pro**: batas jumlah lamaran per paket (30 / 200 / tanpa batas), badge paket, dan halaman perbandingan. Harga dan batas diatur di `src/lib/plans.ts`. Belum ada pembayaran, jadi paket hanya bisa diganti di mode development.
+- **Bahasa & tema**: antarmuka bahasa Inggris (default) dan Indonesia, serta mode terang/gelap. Pilihan disimpan di cookie sehingga server langsung merender bahasa dan tema yang benar; tanpa pilihan, tema mengikuti pengaturan OS. Semua teks ada di `src/i18n/dictionaries/` (`en.ts` dan `id.ts`).
 
 ## Tech stack
 

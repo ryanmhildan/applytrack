@@ -8,12 +8,13 @@ export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 export const AVATAR_SIZE = 256;
 const ACCEPTED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/heic", "image/heif"]);
 
-export type AvatarResult = { ok: true; data: Uint8Array<ArrayBuffer> } | { ok: false; error: string };
+export type AvatarError = "missing" | "tooBig" | "format" | "unreadable";
+export type AvatarResult = { ok: true; data: Uint8Array<ArrayBuffer> } | { ok: false; error: AvatarError };
 
 export async function processAvatar(file: File): Promise<AvatarResult> {
-  if (file.size === 0) return { ok: false, error: "Pilih foto terlebih dahulu." };
-  if (file.size > AVATAR_MAX_BYTES) return { ok: false, error: "Ukuran foto maksimal 5 MB." };
-  if (file.type && !ACCEPTED.has(file.type)) return { ok: false, error: "Format harus JPG, PNG, WebP, GIF, AVIF, atau HEIC." };
+  if (file.size === 0) return { ok: false, error: "missing" };
+  if (file.size > AVATAR_MAX_BYTES) return { ok: false, error: "tooBig" };
+  if (file.type && !ACCEPTED.has(file.type)) return { ok: false, error: "format" };
 
   try {
     const output = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 40_000_000, animated: false })
@@ -23,6 +24,6 @@ export async function processAvatar(file: File): Promise<AvatarResult> {
       .toBuffer();
     return { ok: true, data: new Uint8Array(output) };
   } catch {
-    return { ok: false, error: "File ini bukan gambar yang bisa dibaca." };
+    return { ok: false, error: "unreadable" };
   }
 }

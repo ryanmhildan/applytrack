@@ -52,7 +52,7 @@ export async function insertDemoApplications(db: PrismaClient, userId: string) {
     const appliedAt = s.applied != null ? daysAgo(s.applied) : null;
     const position = (positions[s.status] = (positions[s.status] ?? -1) + 1);
     const activities: { type: "CREATED" | "STATUS_CHANGED" | "NOTE"; message: string; createdAt: Date }[] = [
-      { type: "CREATED", message: "Ditambahkan ke Wishlist", createdAt: appliedAt ?? daysAgo(2) },
+      { type: "CREATED", message: "Wishlist", createdAt: appliedAt ?? daysAgo(2) },
     ];
     if (s.status !== "WISHLIST" && appliedAt) {
       activities.push({ type: "STATUS_CHANGED", message: "Wishlist → Applied", createdAt: appliedAt });

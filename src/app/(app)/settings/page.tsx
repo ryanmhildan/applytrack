@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { PLAN_SWITCH_ENABLED } from "@/lib/plans";
+import { getI18n } from "@/i18n/server";
 import { DeleteAccountForm, PasswordForm, PlanPicker, PreferencesForm } from "@/components/account-forms";
 
-export const metadata: Metadata = { title: "Pengaturan" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t.meta.settings };
+}
 
 export default async function SettingsPage() {
-  const user = await requireUser();
+  const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
+  const s = t.settings;
   const [{ passwordHash, googleId }, used] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: user.id },
@@ -20,41 +24,40 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="page-title">Pengaturan</h1>
-        <p className="page-subtitle">Atur paket, pengingat, keamanan, dan akunmu.</p>
+        <h1 className="page-title">{t.meta.settings}</h1>
+        <p className="page-subtitle">{s.subtitle}</p>
       </div>
 
-      <Section title="Paket akun" description="Paket menentukan berapa banyak lamaran yang bisa kamu simpan.">
+      <Section title={s.plan} description={s.planHint}>
         <PlanPicker current={user.plan} used={used} canSwitch={PLAN_SWITCH_ENABLED} />
       </Section>
 
-      <Section title="Pengingat follow-up" description="Kapan lamaran yang belum ada kabar perlu kamu tanyakan lagi.">
+      <Section title={s.followUp} description={s.followUpHint}>
         <PreferencesForm followUpDays={user.followUpDays} />
       </Section>
 
       <Section
-        title={hasPassword ? "Ganti password" : "Buat password"}
-        description={
-          hasPassword
-            ? "Gunakan password yang tidak kamu pakai di situs lain."
-            : "Akunmu dibuat lewat Google. Buat password agar bisa masuk juga dengan email."
-        }
+        title={hasPassword ? s.changePassword : s.createPassword}
+        description={hasPassword ? s.changePasswordHint : s.createPasswordHint}
       >
         <PasswordForm hasPassword={hasPassword} />
       </Section>
 
-      <Section title="Metode masuk" description="Cara yang bisa kamu pakai untuk masuk ke ApplyTrack.">
+      <Section title={s.methods} description={s.methodsHint}>
         <ul className="divide-y divide-line rounded-xl border border-line">
-          <Method label="Email & password" active={hasPassword} />
-          <Method label="Google" active={Boolean(googleId)} hint={googleId ? undefined : "Masuk sekali dengan Google memakai email yang sama untuk menghubungkan."} />
+          <Method label={t.profile.methodPassword} active={hasPassword} status={hasPassword ? s.active : s.inactive} />
+          <Method
+            label={t.profile.methodGoogle}
+            active={Boolean(googleId)}
+            status={googleId ? s.active : s.inactive}
+            hint={googleId ? undefined : s.linkGoogleHint}
+          />
         </ul>
       </Section>
 
       <section className="card border-danger-line p-5 sm:p-6">
-        <h2 className="section-title text-danger">Zona berbahaya</h2>
-        <p className="mt-1 mb-4 text-sm text-ink-secondary">
-          Menghapus akun akan menghapus semua lamaran, catatan, dan jadwal interview secara permanen.
-        </p>
+        <h2 className="section-title text-danger">{s.danger}</h2>
+        <p className="mt-1 mb-4 text-sm text-ink-secondary">{s.dangerHint}</p>
         <DeleteAccountForm email={user.email} />
       </section>
     </div>
@@ -71,7 +74,7 @@ function Section({ title, description, children }: { title: string; description:
   );
 }
 
-function Method({ label, active, hint }: { label: string; active: boolean; hint?: string }) {
+function Method({ label, active, status, hint }: { label: string; active: boolean; status: string; hint?: string }) {
   return (
     <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
       <div>
@@ -83,7 +86,7 @@ function Method({ label, active, hint }: { label: string; active: boolean; hint?
           active ? "bg-accent-soft text-accent-ink" : "bg-surface-muted text-ink-muted"
         }`}
       >
-        {active ? "Aktif" : "Belum aktif"}
+        {status}
       </span>
     </li>
   );

@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { FOLLOW_UP_DAYS_RANGE, STATUSES } from "./domain";
+import en, { type Dictionary } from "@/i18n/dictionaries/en";
 
 // Form fields arrive as strings; treat blank inputs as "not provided".
 const blankToUndefined = (v: unknown) =>
@@ -8,93 +9,87 @@ const blankToUndefined = (v: unknown) =>
 const optionalText = (max: number) =>
   z.preprocess(blankToUndefined, z.string().trim().max(max).optional());
 
-const optionalMoney = z.preprocess(
-  blankToUndefined,
-  z.coerce
-    .number({ error: "Harus berupa angka." })
-    .int({ error: "Harus bilangan bulat." })
-    .nonnegative({ error: "Tidak boleh negatif." })
-    .optional(),
-);
+/**
+ * All form schemas, with error messages in the visitor's language. Server
+ * actions call this with the request's dictionary (see src/i18n/server.ts).
+ */
+export function createSchemas(t: Dictionary = en) {
+  const v = t.validation;
 
-// Trim before validating so pasted addresses with stray spaces still pass.
-const emailField = z.string().trim().toLowerCase().pipe(z.email({ error: "Email tidak valid." }));
+  const optionalMoney = z.preprocess(
+    blankToUndefined,
+    z.coerce.number({ error: v.number }).int({ error: v.integer }).nonnegative({ error: v.nonNegative }).optional(),
+  );
 
-const nameField = z.string().trim().min(2, { error: "Nama minimal 2 karakter." }).max(60, { error: "Maksimal 60 karakter." });
+  // Trim before validating so pasted addresses with stray spaces still pass.
+  const emailField = z.string().trim().toLowerCase().pipe(z.email({ error: v.email }));
+  const nameField = z.string().trim().min(2, { error: v.nameMin }).max(60, { error: v.nameMax });
+  const newPassword = z
+    .string()
+    .min(8, { error: v.passwordMin })
+    .regex(/[a-zA-Z]/, { error: v.passwordLetter })
+    .regex(/[0-9]/, { error: v.passwordNumber });
 
-const newPassword = z
-  .string()
-  .min(8, { error: "Minimal 8 karakter." })
-  .regex(/[a-zA-Z]/, { error: "Harus mengandung huruf." })
-  .regex(/[0-9]/, { error: "Harus mengandung angka." });
+  const SignupSchema = z.object({ name: nameField, email: emailField, password: newPassword });
 
-export const SignupSchema = z.object({
-  name: nameField,
-  email: emailField,
-  password: newPassword,
-});
+  const ProfileSchema = z.object({ name: nameField });
 
-export const ProfileSchema = z.object({ name: nameField });
-
-export const PreferencesSchema = z.object({
-  followUpDays: z.coerce
-    .number({ error: "Harus berupa angka." })
-    .int({ error: "Harus bilangan bulat." })
-    .min(FOLLOW_UP_DAYS_RANGE.min, { error: `Minimal ${FOLLOW_UP_DAYS_RANGE.min} hari.` })
-    .max(FOLLOW_UP_DAYS_RANGE.max, { error: `Maksimal ${FOLLOW_UP_DAYS_RANGE.max} hari.` }),
-});
-
-export const PasswordSchema = z
-  .object({
-    // Empty for Google-only accounts setting their first password.
-    currentPassword: z.string().optional(),
-    newPassword,
-    confirmPassword: z.string(),
-  })
-  .refine((v) => v.newPassword === v.confirmPassword, {
-    path: ["confirmPassword"],
-    error: "Konfirmasi password tidak sama.",
+  const PreferencesSchema = z.object({
+    followUpDays: z.coerce
+      .number({ error: v.number })
+      .int({ error: v.integer })
+      .min(FOLLOW_UP_DAYS_RANGE.min, { error: v.min(t.common.days(FOLLOW_UP_DAYS_RANGE.min)) })
+      .max(FOLLOW_UP_DAYS_RANGE.max, { error: v.max(t.common.days(FOLLOW_UP_DAYS_RANGE.max)) }),
   });
 
-export const LoginSchema = z.object({
-  email: emailField,
-  password: z.string().min(1, { error: "Password wajib diisi." }),
-});
+  const PasswordSchema = z
+    .object({
+      // Empty for Google-only accounts setting their first password.
+      currentPassword: z.string().optional(),
+      newPassword,
+      confirmPassword: z.string(),
+    })
+    .refine((x) => x.newPassword === x.confirmPassword, { path: ["confirmPassword"], error: v.passwordMismatch });
 
-export const ApplicationSchema = z
-  .object({
-    company: z.string().trim().min(1, { error: "Nama perusahaan wajib diisi." }).max(100),
-    role: z.string().trim().min(1, { error: "Posisi wajib diisi." }).max(100),
-    location: optionalText(100),
-    source: optionalText(60),
-    // Only http(s): the URL is rendered as a link, so `javascript:` must be rejected.
-    jobUrl: z.preprocess(
-      blankToUndefined,
-      z.url({ protocol: /^https?$/, error: "URL harus diawali http:// atau https://" }).optional(),
-    ),
-    salaryMin: optionalMoney,
-    salaryMax: optionalMoney,
-    status: z.enum(STATUSES).default("WISHLIST"),
-    appliedAt: z.preprocess(
-      blankToUndefined,
-      z.coerce.date({ error: "Tanggal tidak valid." }).optional(),
-    ),
-  })
-  .refine((v) => v.salaryMin == null || v.salaryMax == null || v.salaryMax >= v.salaryMin, {
-    path: ["salaryMax"],
-    error: "Gaji maksimum harus ≥ gaji minimum.",
+  const LoginSchema = z.object({
+    email: emailField,
+    password: z.string().min(1, { error: v.passwordRequired }),
   });
 
-export type ApplicationInput = z.infer<typeof ApplicationSchema>;
+  const ApplicationSchema = z
+    .object({
+      company: z.string().trim().min(1, { error: v.companyRequired }).max(100),
+      role: z.string().trim().min(1, { error: v.roleRequired }).max(100),
+      location: optionalText(100),
+      source: optionalText(60),
+      // Only http(s): the URL is rendered as a link, so `javascript:` must be rejected.
+      jobUrl: z.preprocess(blankToUndefined, z.url({ protocol: /^https?$/, error: v.url }).optional()),
+      salaryMin: optionalMoney,
+      salaryMax: optionalMoney,
+      status: z.enum(STATUSES).default("WISHLIST"),
+      appliedAt: z.preprocess(blankToUndefined, z.coerce.date({ error: v.date }).optional()),
+    })
+    .refine((x) => x.salaryMin == null || x.salaryMax == null || x.salaryMax >= x.salaryMin, {
+      path: ["salaryMax"],
+      error: v.salaryRange,
+    });
 
-export const NoteSchema = z.object({
-  message: z.string().trim().min(1, { error: "Catatan tidak boleh kosong." }).max(2000),
-});
+  const NoteSchema = z.object({
+    message: z.string().trim().min(1, { error: v.noteRequired }).max(2000),
+  });
 
-export const InterviewSchema = z.object({
-  message: z.string().trim().min(1, { error: "Isi jenis interview." }).max(200),
-  scheduledAt: z.coerce.date({ error: "Tanggal tidak valid." }),
-});
+  const InterviewSchema = z.object({
+    message: z.string().trim().min(1, { error: v.interviewRequired }).max(200),
+    scheduledAt: z.coerce.date({ error: v.date }),
+  });
+
+  return { SignupSchema, ProfileSchema, PreferencesSchema, PasswordSchema, LoginSchema, ApplicationSchema, NoteSchema, InterviewSchema };
+}
+
+// English-message schemas, used by unit tests.
+export const { SignupSchema, LoginSchema, ApplicationSchema } = createSchemas();
+
+export type ApplicationInput = z.infer<ReturnType<typeof createSchemas>["ApplicationSchema"]>;
 
 export type FormState<K extends string = string> =
   | {

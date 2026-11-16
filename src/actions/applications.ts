@@ -6,14 +6,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { STATUS_META, isStatus, moveCard, type Status } from "@/lib/domain";
 import { PLAN_INFO, canAddApplication } from "@/lib/plans";
-import {
-  ApplicationSchema,
-  InterviewSchema,
-  NoteSchema,
-  fieldErrors,
-  formValues,
-  type FormState,
-} from "@/lib/validation";
+import { fieldErrors, formValues, type FormState } from "@/lib/validation";
+import { getSchemas } from "@/i18n/server";
 
 function refresh(id?: string) {
   revalidatePath("/dashboard");
@@ -33,14 +27,14 @@ async function assertOwned(id: string) {
 }
 
 export async function createApplication(_: FormState, formData: FormData): Promise<FormState> {
-  const user = await requireUser();
+  const [user, { t, ApplicationSchema }] = await Promise.all([requireUser(), getSchemas()]);
   const parsed = ApplicationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
 
   const count = await db.application.count({ where: { userId: user.id } });
   if (!canAddApplication(user.plan, count)) {
     return {
-      message: `Paket ${PLAN_INFO[user.plan].label} dibatasi ${PLAN_INFO[user.plan].maxApplications} lamaran. Upgrade paket di Pengaturan untuk menambah lagi.`,
+      message: t.application.limitReached(PLAN_INFO[user.plan].label, PLAN_INFO[user.plan].maxApplications ?? 0),
       values: formValues(formData),
     };
   }
@@ -60,7 +54,8 @@ export async function createApplication(_: FormState, formData: FormData): Promi
       userId: user.id,
       position: (last?.position ?? -1) + 1,
       activities: {
-        create: { type: "CREATED", message: `Ditambahkan ke ${STATUS_META[data.status].label}` },
+        // Only the status label is stored; the timeline words it in the reader's language.
+        create: { type: "CREATED", message: STATUS_META[data.status].label },
       },
     },
     select: { id: true },
@@ -75,7 +70,7 @@ export async function updateApplication(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const current = await assertOwned(id);
+  const [current, { t, ApplicationSchema }] = await Promise.all([assertOwned(id), getSchemas()]);
   const parsed = ApplicationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
 
@@ -101,7 +96,7 @@ export async function updateApplication(
   });
 
   refresh(id);
-  return { ok: true, message: "Perubahan disimpan." };
+  return { ok: true, message: t.application.changesSaved };
 }
 
 function statusActivity(from: Status, to: Status) {
@@ -151,7 +146,7 @@ export async function deleteApplication(id: string) {
 }
 
 export async function addNote(id: string, _: FormState, formData: FormData): Promise<FormState> {
-  await assertOwned(id);
+  const [, { NoteSchema }] = await Promise.all([assertOwned(id), getSchemas()]);
   const parsed = NoteSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
 
@@ -168,7 +163,7 @@ export async function scheduleInterview(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const app = await assertOwned(id);
+  const [app, { InterviewSchema }] = await Promise.all([assertOwned(id), getSchemas()]);
   const parsed = InterviewSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
 

@@ -6,6 +6,8 @@ import { moveApplication } from "@/actions/applications";
 import { STATUSES, STATUS_META, moveCard, type Status } from "@/lib/domain";
 import { detectJobSource } from "@/lib/job-sources";
 import { SourceLogo } from "./source-logo";
+import { StatusIcon } from "./status-icon";
+import { useI18n } from "@/i18n/client";
 
 type BoardCard = {
   id: string;
@@ -22,6 +24,7 @@ type BoardCard = {
 type DropTarget = { status: Status; index: number } | null;
 
 export function Board({ initial }: { initial: BoardCard[] }) {
+  const { t } = useI18n();
   const [cards, setCards] = useState(initial);
   const [dragId, setDragId] = useState<string | null>(null);
   const [target, setTarget] = useState<DropTarget>(null);
@@ -69,7 +72,7 @@ export function Board({ initial }: { initial: BoardCard[] }) {
         setError(null);
       } catch {
         setCards(before);
-        setError("Gagal memindahkan kartu. Coba lagi.");
+        setError(t.board.moveFailed);
       }
     });
   }
@@ -86,12 +89,12 @@ export function Board({ initial }: { initial: BoardCard[] }) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari perusahaan, posisi, lokasi…"
+          placeholder={t.board.search}
           className="input sm:max-w-xs"
-          aria-label="Cari lamaran"
+          aria-label={t.board.searchLabel}
         />
-        {query && <p className="text-xs text-ink-muted">Geser kartu dinonaktifkan saat mencari.</p>}
-        {pending && <span className="text-xs text-ink-muted">Menyimpan…</span>}
+        {query && <p className="text-xs text-ink-muted">{t.board.dragDisabled}</p>}
+        {pending && <span className="text-xs text-ink-muted">{t.board.saving}</span>}
         {error && <span role="alert" className="text-xs text-error">{error}</span>}
       </div>
 
@@ -118,8 +121,8 @@ export function Board({ initial }: { initial: BoardCard[] }) {
                 isTarget ? "bg-surface-drop" : "bg-surface-muted/80"
               }`}
             >
-              <header className="flex items-center gap-2 px-2 py-2 text-sm font-medium text-ink-strong">
-                <span className={`size-2 shrink-0 rounded-full ${STATUS_META[status].dot}`} />
+              <header className="flex items-center gap-2.5 px-1.5 py-1.5 text-sm font-semibold text-ink-strong">
+                <StatusIcon status={status} />
                 {STATUS_META[status].label}
                 <span className="ml-auto rounded-full bg-surface px-2 py-0.5 text-xs tabular-nums text-ink-muted">{list.length}</span>
               </header>
@@ -162,7 +165,7 @@ export function Board({ initial }: { initial: BoardCard[] }) {
                 ))}
                 {list.length === 0 && (
                   <li className="rounded-xl border border-dashed border-line-strong p-5 text-center text-xs text-ink-muted">
-                    {isTarget ? "Lepas di sini" : "Kosong"}
+                    {isTarget ? t.board.dropHere : t.board.empty}
                   </li>
                 )}
               </ol>
