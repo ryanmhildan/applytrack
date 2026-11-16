@@ -14,7 +14,9 @@ export const requireUser = cache(async () => {
     where: { id: session.userId },
     select: { id: true, name: true, email: true },
   });
-  if (!user) redirect("/login");
+  // Valid cookie but the user is gone: clear the cookie first, or the proxy
+  // would redirect /login straight back here.
+  if (!user) redirect("/session/expired");
   return user;
 });
 
