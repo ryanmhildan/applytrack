@@ -15,6 +15,8 @@ export default async function BoardPage() {
       company: true,
       role: true,
       location: true,
+      source: true,
+      jobUrl: true,
       status: true,
       position: true,
       updatedAt: true,

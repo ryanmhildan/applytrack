@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { moveApplication } from "@/actions/applications";
 import { STATUSES, STATUS_META, moveCard, type Status } from "@/lib/domain";
+import { detectJobSource } from "@/lib/job-sources";
+import { SourceLogo } from "./source-logo";
 
 type BoardCard = {
   id: string;
   company: string;
   role: string;
   location: string | null;
+  source: string | null;
+  jobUrl: string | null;
   status: Status;
   position: number;
   updatedAt: string;
@@ -35,7 +39,7 @@ export function Board({ initial }: { initial: BoardCard[] }) {
   const columns = useMemo(() => {
     const q = query.trim().toLowerCase();
     const visible = q
-      ? cards.filter((c) => `${c.company} ${c.role} ${c.location ?? ""}`.toLowerCase().includes(q))
+      ? cards.filter((c) => `${c.company} ${c.role} ${c.location ?? ""} ${c.source ?? ""}`.toLowerCase().includes(q))
       : cards;
     return Object.fromEntries(
       STATUSES.map((s) => [
@@ -146,7 +150,10 @@ export function Board({ initial }: { initial: BoardCard[] }) {
                       draggable={false}
                       className="block rounded-xl border border-line bg-surface p-3.5 shadow-soft transition duration-200 hover:-translate-y-0.5 hover:border-line-hover hover:shadow-lift"
                     >
-                      <p className="font-medium leading-snug text-ink-strong">{card.company}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 font-medium leading-snug text-ink-strong">{card.company}</p>
+                        <CardSource source={card.source} jobUrl={card.jobUrl} />
+                      </div>
                       <p className="text-sm text-ink-secondary">{card.role}</p>
                       {card.location && <p className="mt-1 text-xs text-ink-muted">{card.location}</p>}
                     </Link>
@@ -165,6 +172,11 @@ export function Board({ initial }: { initial: BoardCard[] }) {
       </div>
     </div>
   );
+}
+
+function CardSource({ source, jobUrl }: { source: string | null; jobUrl: string | null }) {
+  const detected = detectJobSource(source, jobUrl);
+  return detected ? <SourceLogo source={detected} /> : null;
 }
 
 function DropLine({ bottom = false }: { bottom?: boolean }) {
