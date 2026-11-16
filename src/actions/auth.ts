@@ -28,9 +28,15 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
 
   const { email, password } = parsed.data;
   const user = await db.user.findUnique({ where: { email } });
-  // Same message for unknown email and wrong password: don't leak which accounts exist.
-  const valid = user ? await bcrypt.compare(password, user.passwordHash) : false;
-  if (!user || !valid) return { message: "Email atau password salah.", values: formValues(formData) };
+  // Same message for unknown email, wrong password and Google-only accounts
+  // (no password set): don't leak which accounts exist or how they sign in.
+  const valid = user?.passwordHash ? await bcrypt.compare(password, user.passwordHash) : false;
+  if (!user || !valid) {
+    return {
+      message: "Email atau password salah. Jika kamu daftar dengan Google, gunakan tombol Google.",
+      values: formValues(formData),
+    };
+  }
 
   await createSession(user.id);
   redirect("/dashboard");

@@ -6,11 +6,13 @@ Aplikasi web untuk melacak lamaran kerja, dari lowongan yang baru disimpan sampa
 
 ## Fitur
 
-- **Autentikasi**: daftar, masuk, dan keluar dengan password yang di-hash (bcrypt) dan sesi JWT di cookie `httpOnly`.
+- **Autentikasi**: daftar, masuk, dan keluar dengan password yang di-hash (bcrypt) atau sekali klik lewat **Google**, dengan sesi JWT di cookie `httpOnly`.
 - **Board Kanban**: lima kolom (Wishlist → Applied → Interview → Offer / Rejected). Kartu bisa digeser antar kolom dan diurutkan ulang, dengan update optimistis dan rollback kalau server gagal. Ada juga pencarian.
 - **Detail lamaran**: edit data, catat gaji dalam rupiah, simpan link lowongan, tambah catatan, dan jadwalkan interview. Status otomatis pindah ke *Interview* saat interview dijadwalkan.
 - **Timeline aktivitas**: setiap lamaran dibuat, berubah status, diberi catatan, atau dijadwalkan interview, semuanya tercatat.
-- **Dashboard**: total lamaran, *response rate*, *interview rate*, jumlah offer, grafik lamaran per minggu, interview mendatang, dan daftar lamaran yang perlu di-follow-up (status *Applied* tanpa kabar ≥ 14 hari).
+- **Dashboard**: total lamaran, *response rate*, *interview rate*, jumlah offer, grafik lamaran per minggu, interview mendatang, dan daftar lamaran yang perlu di-follow-up (status *Applied* tanpa kabar ≥ 14 hari, bisa diatur per akun).
+- **Profil & pengaturan**: foto profil (diunggah, dipotong 256×256 dan di-encode ulang ke WebP oleh `sharp`, atau foto Google), ganti nama, buat/ganti password, atur pengingat follow-up, dan hapus akun.
+- **Paket akun Free / Plus / Pro**: batas jumlah lamaran per paket (30 / 200 / tanpa batas), badge paket, dan halaman perbandingan. Harga dan batas diatur di `src/lib/plans.ts`. Belum ada pembayaran, jadi paket hanya bisa diganti di mode development.
 
 ## Tech stack
 
@@ -32,6 +34,7 @@ src/
 ├── app/
 │   ├── (auth)/            # /login, /signup
 │   ├── (app)/             # halaman yang wajib login: dashboard, board, applications
+│   ├── auth/google/       # route handler login Google (redirect + callback)
 │   └── page.tsx           # landing page
 ├── actions/               # Server Actions (semua mutasi data)
 ├── components/            # Client Components (board, form)
@@ -40,6 +43,7 @@ src/
 │   ├── validation.ts      # schema Zod untuk semua input
 │   ├── token.ts           # tanda tangan & verifikasi JWT sesi
 │   ├── session.ts         # baca/tulis cookie sesi
+│   ├── google-oauth.ts    # login Google (OAuth + PKCE, verifikasi ID token)
 │   ├── dal.ts             # Data Access Layer: sesi → user, cek kepemilikan data
 │   └── db.ts              # Prisma client
 └── proxy.ts               # redirect cepat berdasarkan cookie (Next 16 "Proxy")
@@ -79,6 +83,14 @@ Untuk membuat `SESSION_SECRET` acak:
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
+### Login dengan Google (opsional)
+
+1. Buka [Google Cloud Console](https://console.cloud.google.com), buat project, lalu di **Google Auth Platform** isi *Branding* dan pilih audience **External** (tambahkan Gmail kamu sebagai *test user* selama masih testing).
+2. Di **Clients**, buat client bertipe **Web application** dengan *Authorized redirect URI* `http://localhost:3100/auth/google/callback` (sesuaikan port, dan tambahkan URL produksi saat deploy).
+3. Isi `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` di `.env`, lalu restart `npm run dev`.
+
+Akun Google dengan email yang sama dengan akun password yang sudah ada otomatis digabung (hanya untuk email yang sudah diverifikasi Google). Di belakang reverse proxy, set `APP_URL` agar redirect URI-nya benar.
+
 ## Script
 
 | Perintah | Fungsi |
@@ -90,6 +102,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 | `npm run lint` | ESLint |
 | `npm run db:migrate` | buat/jalankan migrasi Prisma |
 | `npm run db:seed` | reset akun demo beserta datanya |
+| `npm run db:seed-account -- <email>` | isi akun yang sudah ada (mis. akun Google) dengan data lamaran contoh |
 
 ## Testing
 
@@ -104,6 +117,8 @@ Unit test mencakup:
 - pemindahan dan pengurutan kartu board (antar kolom, dalam kolom yang sama, index di luar batas)
 - validasi form (field kosong, angka/tanggal dari string, gaji min/max, link `javascript:`)
 - token sesi (round-trip, secret salah, token kedaluwarsa atau dimodifikasi, secret lemah)
+- login Google (URL otorisasi dengan state/nonce/PKCE, cookie transaksi, redirect URI)
+- pengenalan sumber lowongan untuk logo di board
 
 ## Rencana pengembangan
 

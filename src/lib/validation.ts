@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { STATUSES } from "./domain";
+import { FOLLOW_UP_DAYS_RANGE, STATUSES } from "./domain";
 
 // Form fields arrive as strings; treat blank inputs as "not provided".
 const blankToUndefined = (v: unknown) =>
@@ -20,15 +20,41 @@ const optionalMoney = z.preprocess(
 // Trim before validating so pasted addresses with stray spaces still pass.
 const emailField = z.string().trim().toLowerCase().pipe(z.email({ error: "Email tidak valid." }));
 
+const nameField = z.string().trim().min(2, { error: "Nama minimal 2 karakter." }).max(60, { error: "Maksimal 60 karakter." });
+
+const newPassword = z
+  .string()
+  .min(8, { error: "Minimal 8 karakter." })
+  .regex(/[a-zA-Z]/, { error: "Harus mengandung huruf." })
+  .regex(/[0-9]/, { error: "Harus mengandung angka." });
+
 export const SignupSchema = z.object({
-  name: z.string().trim().min(2, { error: "Nama minimal 2 karakter." }).max(60),
+  name: nameField,
   email: emailField,
-  password: z
-    .string()
-    .min(8, { error: "Minimal 8 karakter." })
-    .regex(/[a-zA-Z]/, { error: "Harus mengandung huruf." })
-    .regex(/[0-9]/, { error: "Harus mengandung angka." }),
+  password: newPassword,
 });
+
+export const ProfileSchema = z.object({ name: nameField });
+
+export const PreferencesSchema = z.object({
+  followUpDays: z.coerce
+    .number({ error: "Harus berupa angka." })
+    .int({ error: "Harus bilangan bulat." })
+    .min(FOLLOW_UP_DAYS_RANGE.min, { error: `Minimal ${FOLLOW_UP_DAYS_RANGE.min} hari.` })
+    .max(FOLLOW_UP_DAYS_RANGE.max, { error: `Maksimal ${FOLLOW_UP_DAYS_RANGE.max} hari.` }),
+});
+
+export const PasswordSchema = z
+  .object({
+    // Empty for Google-only accounts setting their first password.
+    currentPassword: z.string().optional(),
+    newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    path: ["confirmPassword"],
+    error: "Konfirmasi password tidak sama.",
+  });
 
 export const LoginSchema = z.object({
   email: emailField,

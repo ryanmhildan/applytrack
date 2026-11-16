@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { STATUS_META, isStatus, moveCard, type Status } from "@/lib/domain";
+import { PLAN_INFO, canAddApplication } from "@/lib/plans";
 import {
   ApplicationSchema,
   InterviewSchema,
@@ -35,6 +36,14 @@ export async function createApplication(_: FormState, formData: FormData): Promi
   const user = await requireUser();
   const parsed = ApplicationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
+
+  const count = await db.application.count({ where: { userId: user.id } });
+  if (!canAddApplication(user.plan, count)) {
+    return {
+      message: `Paket ${PLAN_INFO[user.plan].label} dibatasi ${PLAN_INFO[user.plan].maxApplications} lamaran. Upgrade paket di Pengaturan untuk menambah lagi.`,
+      values: formValues(formData),
+    };
+  }
 
   const data = parsed.data;
   const appliedAt = data.appliedAt ?? (data.status !== "WISHLIST" ? new Date() : undefined);

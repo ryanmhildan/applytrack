@@ -24,6 +24,12 @@ describe("needsFollowUp", () => {
     expect(needsFollowUp(app("APPLIED", 13), NOW)).toBe(false);
   });
 
+  it("uses the user's own threshold when given", () => {
+    expect(needsFollowUp(app("APPLIED", 7), NOW, 7)).toBe(true);
+    expect(needsFollowUp(app("APPLIED", 6), NOW, 7)).toBe(false);
+    expect(needsFollowUp(app("APPLIED", 20), NOW, 30)).toBe(false);
+  });
+
   it("ignores other statuses no matter how old", () => {
     for (const s of ["WISHLIST", "INTERVIEW", "OFFER", "REJECTED"] as const) {
       expect(needsFollowUp(app(s, 60), NOW)).toBe(false);

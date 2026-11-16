@@ -17,8 +17,9 @@ export function isStatus(value: unknown): value is Status {
   return typeof value === "string" && (STATUSES as readonly string[]).includes(value);
 }
 
-/** Days without progress after which an APPLIED application deserves a follow-up. */
+/** Default days without progress before an APPLIED application deserves a follow-up (changeable in Settings). */
 export const FOLLOW_UP_AFTER_DAYS = 14;
+export const FOLLOW_UP_DAYS_RANGE = { min: 3, max: 60 } as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type StatLike = {
@@ -27,10 +28,10 @@ type StatLike = {
   updatedAt: Date;
 };
 
-export function needsFollowUp(app: StatLike, now = new Date()) {
+export function needsFollowUp(app: StatLike, now = new Date(), afterDays = FOLLOW_UP_AFTER_DAYS) {
   if (app.status !== "APPLIED") return false;
   const since = app.updatedAt.getTime();
-  return now.getTime() - since >= FOLLOW_UP_AFTER_DAYS * DAY_MS;
+  return now.getTime() - since >= afterDays * DAY_MS;
 }
 
 export type Stats = {

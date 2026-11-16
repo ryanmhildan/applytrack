@@ -1,0 +1,65 @@
+// Step 2 of "Continue with Google": Google redirects back here with a code.
+// Signs the user in, linking or creating the ApplyTrack account by email.
+import { NextResponse, type NextRequest } from "next/server";
+import { db } from "@/lib/db";
+import { sessionCookie } from "@/lib/session";
+import {
+  OAUTH_COOKIE,
+  fetchGoogleProfile,
+  googleConfig,
+  parseTransaction,
+  redirectUri,
+  type GoogleProfile,
+} from "@/lib/google-oauth";
+
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  const tx = parseTransaction(request.cookies.get(OAUTH_COOKIE)?.value);
+
+  const finish = (path: string) => {
+    const response = NextResponse.redirect(new URL(path, request.url));
+    response.cookies.delete({ name: OAUTH_COOKIE, path: "/auth/google" });
+    return response;
+  };
+
+  // The user closed the account picker or denied access.
+  if (params.get("error")) return finish("/login?error=google_cancelled");
+
+  const config = googleConfig();
+  if (!config) return finish("/login?error=google_unconfigured");
+
+  const code = params.get("code");
+  if (!tx || !code || params.get("state") !== tx.state) return finish("/login?error=google_failed");
+
+  let userId: string;
+  try {
+    const profile = await fetchGoogleProfile(code, redirectUri(request.nextUrl.origin), tx, config);
+    userId = await findOrCreateUser(profile);
+  } catch (error) {
+    console.error("Google sign-in failed:", error);
+    return finish("/login?error=google_failed");
+  }
+
+  const response = finish("/dashboard");
+  response.cookies.set(await sessionCookie(userId));
+  return response;
+}
+
+async function findOrCreateUser({ googleId, email, name, picture }: GoogleProfile) {
+  // Refresh the Google photo on every sign-in; an uploaded photo still wins.
+  const byGoogle = await db.user.findUnique({ where: { googleId }, select: { id: true } });
+  if (byGoogle) {
+    await db.user.update({ where: { id: byGoogle.id }, data: { googlePicture: picture } });
+    return byGoogle.id;
+  }
+
+  // Same (Google-verified) email as an existing password account: link them.
+  const byEmail = await db.user.findUnique({ where: { email }, select: { id: true } });
+  if (byEmail) {
+    await db.user.update({ where: { id: byEmail.id }, data: { googleId, googlePicture: picture } });
+    return byEmail.id;
+  }
+
+  const created = await db.user.create({ data: { name, email, googleId, googlePicture: picture }, select: { id: true } });
+  return created.id;
+}

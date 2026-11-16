@@ -12,7 +12,15 @@ export const requireUser = cache(async () => {
 
   const user = await db.user.findUnique({
     where: { id: session.userId },
-    select: { id: true, name: true, email: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      followUpDays: true,
+      plan: true,
+      googlePicture: true,
+      avatar: { select: { updatedAt: true } },
+    },
   });
   // Valid cookie but the user is gone: clear the cookie first, or the proxy
   // would redirect /login straight back here.

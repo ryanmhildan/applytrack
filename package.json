@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed-account": "tsx prisma/seed-account.ts",
     "postinstall": "prisma generate",
     "setup": "prisma migrate deploy && tsx prisma/seed.ts"
   },
@@ -25,6 +26,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

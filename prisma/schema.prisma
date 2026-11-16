@@ -29,9 +29,33 @@ model User {
   id           String        @id @default(cuid())
   name         String
   email        String        @unique
-  passwordHash String
+  // Null for accounts created with "Continue with Google" (no password set).
+  passwordHash String?
+  // Google account id ("sub" claim) once the user signs in with Google.
+  googleId     String?       @unique
+  // Settings: days without news before an APPLIED card needs a follow-up.
+  followUpDays Int           @default(14)
+  plan         Plan          @default(FREE)
+  // Profile photo from Google, used when no photo was uploaded.
+  googlePicture String?
+  avatar       Avatar?
   createdAt    DateTime      @default(now())
   applications Application[]
+}
+
+enum Plan {
+  FREE
+  PLUS
+  PRO
+}
+
+// Uploaded profile photo, kept apart from User so loading a user never pulls
+// the image bytes. Always a 256×256 WebP re-encoded by the server.
+model Avatar {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes
+  updatedAt DateTime @updatedAt
 }
 
 model Application {

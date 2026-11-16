@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
-import { STATUSES, STATUS_META, computeStats, needsFollowUp, FOLLOW_UP_AFTER_DAYS } from "@/lib/domain";
+import { STATUSES, STATUS_META, computeStats, needsFollowUp } from "@/lib/domain";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -33,7 +33,7 @@ export default async function DashboardPage() {
   ]);
 
   const stats = computeStats(apps, now);
-  const followUps = apps.filter((a) => needsFollowUp(a, now));
+  const followUps = apps.filter((a) => needsFollowUp(a, now, user.followUpDays));
   const maxWeek = Math.max(1, ...stats.weekly.map((w) => w.count));
 
   if (apps.length === 0) {
@@ -126,7 +126,8 @@ export default async function DashboardPage() {
         <section className="card p-5 sm:p-6">
           <h2 className="section-title">Perlu follow-up</h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Status Applied tanpa kabar lebih dari {FOLLOW_UP_AFTER_DAYS} hari
+            Status Applied tanpa kabar lebih dari {user.followUpDays} hari ·{" "}
+            <Link href="/settings" className="underline underline-offset-2 hover:text-ink-secondary">ubah</Link>
           </p>
           {followUps.length === 0 ? (
             <p className="mt-3 text-sm text-ink-muted">Semua lamaran masih segar.</p>

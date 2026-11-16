@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN     "followUpDays" INTEGER NOT NULL DEFAULT 14;

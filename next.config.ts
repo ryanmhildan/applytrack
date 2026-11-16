@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   // Keep the Postgres driver out of the server bundle.
   serverExternalPackages: ["pg", "@prisma/adapter-pg"],
+  experimental: {
+    serverActions: {
+      // Profile photos up to 5 MB (src/lib/avatar.ts) plus multipart overhead.
+      bodySizeLimit: "6mb",
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {

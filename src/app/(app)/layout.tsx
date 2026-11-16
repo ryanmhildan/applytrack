@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { logout } from "@/actions/auth";
 import { requireUser } from "@/lib/dal";
+import { avatarUrl } from "@/lib/avatar-url";
 import { NavLink } from "@/components/nav-link";
+import { UserMenu } from "@/components/user-menu";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
@@ -18,16 +19,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <NavLink href="/dashboard">Dashboard</NavLink>
             <NavLink href="/board">Board</NavLink>
           </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="hidden max-w-40 truncate text-ink-muted md:inline">{user.name}</span>
-            <form action={logout}>
-              <button className="rounded-lg px-2.5 py-1.5 text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong">
-                Keluar
-              </button>
-            </form>
+          <div className="ml-auto flex items-center gap-2 text-sm sm:gap-3">
             <Link href="/applications/new" className="btn-primary py-1.5">
               <span aria-hidden>+</span> Lamaran
             </Link>
+            <UserMenu name={user.name} email={user.email} avatarSrc={avatarUrl(user)} plan={user.plan} />
           </div>
         </div>
       </header>

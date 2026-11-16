@@ -10,5 +10,9 @@ export default defineConfig({
   },
   datasource: {
     url: process.env["DATABASE_URL"],
+    // Needed by `prisma migrate dev` when DATABASE_URL points at `template1`
+    // (the `prisma dev` default): new databases are cloned from template1, so
+    // an auto-created shadow database would already contain the schema.
+    shadowDatabaseUrl: process.env["SHADOW_DATABASE_URL"],
   },
 });
