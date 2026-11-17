@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { PLAN_SWITCH_ENABLED } from "@/lib/plans";
 import { getI18n } from "@/i18n/server";
-import { DeleteAccountForm, PasswordForm, PlanPicker, PreferencesForm } from "@/components/account-forms";
+import { DeleteAccountForm, PasswordForm, PlanPicker, PreferencesForm, SignOutEverywhereForm } from "@/components/account-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.meta.settings };
@@ -53,6 +53,10 @@ export default async function SettingsPage() {
             hint={googleId ? undefined : s.linkGoogleHint}
           />
         </ul>
+      </Section>
+
+      <Section title={s.sessions} description={s.sessionsHint}>
+        <SignOutEverywhereForm />
       </Section>
 
       <section className="card border-danger-line p-5 sm:p-6">

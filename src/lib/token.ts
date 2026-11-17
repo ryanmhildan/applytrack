@@ -7,6 +7,8 @@ export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 export type SessionPayload = {
   userId: string;
   expiresAt: string;
+  /** User.sessionVersion when the token was issued; a newer version on the user revokes it. */
+  version: number;
 };
 
 function getKey(secret = process.env.SESSION_SECRET) {
@@ -34,7 +36,9 @@ export async function decryptSession(
       algorithms: ["HS256"],
     });
     if (typeof payload.userId !== "string") return null;
-    return { userId: payload.userId, expiresAt: String(payload.expiresAt) };
+    // Tokens issued before versioning existed count as version 0.
+    const version = typeof payload.version === "number" ? payload.version : 0;
+    return { userId: payload.userId, expiresAt: String(payload.expiresAt), version };
   } catch {
     return null;
   }

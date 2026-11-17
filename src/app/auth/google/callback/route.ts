@@ -31,35 +31,35 @@ export async function GET(request: NextRequest) {
   const code = params.get("code");
   if (!tx || !code || params.get("state") !== tx.state) return finish("/login?error=google_failed");
 
-  let userId: string;
+  let user: { id: string; sessionVersion: number };
   try {
     const profile = await fetchGoogleProfile(code, redirectUri(request.nextUrl.origin), tx, config);
-    userId = await findOrCreateUser(profile);
+    user = await findOrCreateUser(profile);
   } catch (error) {
     console.error("Google sign-in failed:", error);
     return finish("/login?error=google_failed");
   }
 
   const response = finish("/dashboard");
-  response.cookies.set(await sessionCookie(userId));
+  response.cookies.set(await sessionCookie(user.id, user.sessionVersion));
   return response;
 }
 
 async function findOrCreateUser({ googleId, email, name, picture }: GoogleProfile) {
   // Refresh the Google photo on every sign-in; an uploaded photo still wins.
-  const byGoogle = await db.user.findUnique({ where: { googleId }, select: { id: true } });
+  const select = { id: true, sessionVersion: true } as const;
+  const byGoogle = await db.user.findUnique({ where: { googleId }, select });
   if (byGoogle) {
     await db.user.update({ where: { id: byGoogle.id }, data: { googlePicture: picture } });
-    return byGoogle.id;
+    return byGoogle;
   }
 
   // Same (Google-verified) email as an existing password account: link them.
-  const byEmail = await db.user.findUnique({ where: { email }, select: { id: true } });
+  const byEmail = await db.user.findUnique({ where: { email }, select });
   if (byEmail) {
     await db.user.update({ where: { id: byEmail.id }, data: { googleId, googlePicture: picture } });
-    return byEmail.id;
+    return byEmail;
   }
 
-  const created = await db.user.create({ data: { name, email, googleId, googlePicture: picture }, select: { id: true } });
-  return created.id;
+  return db.user.create({ data: { name, email, googleId, googlePicture: picture }, select });
 }

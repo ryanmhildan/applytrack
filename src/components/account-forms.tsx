@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import {
   changePassword,
   changePlan,
   deleteAccount,
+  signOutEverywhere,
   updateAvatar,
   updatePreferences,
   updateProfile,
@@ -268,6 +270,31 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
         <Saved state={state} />
       </div>
     </form>
+  );
+}
+
+export function SignOutEverywhereForm() {
+  const { t } = useI18n();
+  return (
+    <form
+      action={signOutEverywhere}
+      onSubmit={(e) => {
+        if (!confirm(t.settings.confirmSignOutEverywhere)) e.preventDefault();
+      }}
+      className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p className="text-sm text-ink-secondary">{t.settings.signOutEverywhereBody}</p>
+      <SubmitButton idle={t.settings.signOutEverywhere} busy={t.settings.signingOut} />
+    </form>
+  );
+}
+
+function SubmitButton({ idle, busy }: { idle: string; busy: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button disabled={pending} className="btn-ghost shrink-0">
+      {pending ? busy : idle}
+    </button>
   );
 }
 

@@ -1,0 +1,43 @@
+// Database side of the sign-in rate limit (policy in rate-limit.ts).
+import "server-only";
+import { headers } from "next/headers";
+import { db } from "./db";
+import { EMAIL_RULE, IP_RULE, lockRemaining, recordFailure, type ThrottleRule } from "./rate-limit";
+
+type Key = { key: string; rule: ThrottleRule };
+
+/** Client address as reported by the hosting proxy; "unknown" when there is none (local dev). */
+async function clientIp() {
+  const h = await headers();
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+}
+
+async function keysFor(email: string): Promise<Key[]> {
+  return [
+    { key: `email:${email.toLowerCase()}`, rule: EMAIL_RULE },
+    { key: `ip:${await clientIp()}`, rule: IP_RULE },
+  ];
+}
+
+/** Milliseconds until sign-in is allowed again for this email/address, 0 if it is allowed now. */
+export async function loginLockRemaining(email: string) {
+  const keys = await keysFor(email);
+  const rows = await db.loginThrottle.findMany({ where: { key: { in: keys.map((k) => k.key) } } });
+  const now = new Date();
+  return Math.max(0, ...rows.map((r) => lockRemaining(r, now)));
+}
+
+/** Counts a failed sign-in against both the email and the address. */
+export async function recordLoginFailure(email: string) {
+  const now = new Date();
+  for (const { key, rule } of await keysFor(email)) {
+    const current = await db.loginThrottle.findUnique({ where: { key } });
+    const next = recordFailure(current, rule, now);
+    await db.loginThrottle.upsert({ where: { key }, create: { key, ...next }, update: next });
+  }
+}
+
+/** A successful sign-in clears the account's counter (the address counter keeps running). */
+export async function clearLoginFailures(email: string) {
+  await db.loginThrottle.deleteMany({ where: { key: `email:${email.toLowerCase()}` } });
+}

@@ -4,10 +4,10 @@ import { encryptSession, decryptSession, SESSION_TTL_MS } from "./token";
 
 const COOKIE_NAME = "applytrack_session";
 
-/** Name, signed value and options of a fresh session cookie for `userId`. */
-export async function sessionCookie(userId: string) {
+/** Name, signed value and options of a fresh session cookie for a user at the given session version. */
+export async function sessionCookie(userId: string, version: number) {
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-  const value = await encryptSession({ userId, expiresAt: expiresAt.toISOString() });
+  const value = await encryptSession({ userId, expiresAt: expiresAt.toISOString(), version });
   return {
     name: COOKIE_NAME,
     value,
@@ -19,9 +19,9 @@ export async function sessionCookie(userId: string) {
   };
 }
 
-export async function createSession(userId: string) {
+export async function createSession(userId: string, version: number) {
   const store = await cookies();
-  store.set(await sessionCookie(userId));
+  store.set(await sessionCookie(userId, version));
 }
 
 export async function readSession() {

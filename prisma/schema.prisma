@@ -36,6 +36,8 @@ model User {
   // Settings: days without news before an APPLIED card needs a follow-up.
   followUpDays Int           @default(14)
   plan         Plan          @default(FREE)
+  // Bumped to sign out every device (and on password change); session tokens carry the version they were issued with.
+  sessionVersion Int         @default(0)
   // Profile photo from Google, used when no photo was uploaded.
   googlePicture String?
   avatar       Avatar?
@@ -91,4 +93,12 @@ model Activity {
   createdAt     DateTime     @default(now())
 
   @@index([applicationId, createdAt])
+}
+
+// Failed sign-in counters for rate limiting, keyed "email:<address>" or "ip:<address>".
+model LoginThrottle {
+  key         String    @id
+  failures    Int       @default(0)
+  windowStart DateTime  @default(now())
+  lockedUntil DateTime?
 }

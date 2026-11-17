@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
-import { deleteSession } from "@/lib/session";
+import { createSession, deleteSession } from "@/lib/session";
+import { isPwnedPassword } from "@/lib/pwned";
 import { processAvatar } from "@/lib/avatar";
 import { PLAN_INFO, PLAN_SWITCH_ENABLED, isPlan } from "@/lib/plans";
 import { fieldErrors, formValues, type FormState } from "@/lib/validation";
@@ -44,11 +45,17 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
     const valid = await bcrypt.compare(parsed.data.currentPassword ?? "", passwordHash);
     if (!valid) return { errors: { currentPassword: [t.settings.wrongPassword] } };
   }
+  if (await isPwnedPassword(parsed.data.newPassword)) {
+    return { errors: { newPassword: [t.validation.passwordBreached] } };
+  }
 
-  await db.user.update({
+  // A new password signs out every other device; this one gets a fresh session.
+  const { sessionVersion } = await db.user.update({
     where: { id: user.id },
-    data: { passwordHash: await bcrypt.hash(parsed.data.newPassword, 10) },
+    data: { passwordHash: await bcrypt.hash(parsed.data.newPassword, 10), sessionVersion: { increment: 1 } },
+    select: { sessionVersion: true },
   });
+  await createSession(user.id, sessionVersion);
   revalidatePath("/settings");
   return { ok: true, message: passwordHash ? t.settings.passwordChanged : t.settings.passwordCreated };
 }
@@ -99,6 +106,14 @@ export async function changePlan(_: FormState, formData: FormData): Promise<Form
   await db.user.update({ where: { id: user.id }, data: { plan } });
   revalidatePath("/", "layout");
   return { ok: true, message: t.plans.switched(PLAN_INFO[plan].label) };
+}
+
+/** Revokes every session of this account, including this one, by bumping its session version. */
+export async function signOutEverywhere() {
+  const user = await requireUser();
+  await db.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
+  await deleteSession();
+  redirect("/login");
 }
 
 /** Permanently deletes the account and all its data (applications cascade). */

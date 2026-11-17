@@ -18,13 +18,15 @@ export const requireUser = cache(async () => {
       email: true,
       followUpDays: true,
       plan: true,
+      sessionVersion: true,
       googlePicture: true,
       avatar: { select: { updatedAt: true } },
     },
   });
   // Valid cookie but the user is gone: clear the cookie first, or the proxy
   // would redirect /login straight back here.
-  if (!user) redirect("/session/expired");
+  // Signed out everywhere (or password changed) since this cookie was issued.
+  if (!user || user.sessionVersion !== session.version) redirect("/session/expired");
   return user;
 });
 
