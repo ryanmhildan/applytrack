@@ -95,6 +95,7 @@
   --animate-grow-y: grow-y 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-grow-x: grow-x 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-draw: draw 1.1s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  --animate-sheet-up: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   @keyframes orbit {
     from {
@@ -126,6 +127,12 @@
     to {
       transform: scale(1.1);
       opacity: 1;
+    }
+  }
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
     }
   }
 

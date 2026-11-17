@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_INFO, canAddApplication, isPlan, quotaUsage } from "./plans";
+import { PLAN_INFO, canAddApplication, isPlan, quotaUsage, yearlyMonthlyPrice } from "./plans";
 
 describe("plans", () => {
   it("enforces each plan's application limit", () => {
@@ -27,5 +27,13 @@ describe("plans", () => {
     expect(isPlan("PLUS")).toBe(true);
     expect(isPlan("plus")).toBe(false);
     expect(isPlan(undefined)).toBe(false);
+  });
+});
+
+describe("yearly billing", () => {
+  it("takes 20% off and rounds to whole thousands", () => {
+    expect(yearlyMonthlyPrice("FREE")).toBe(0);
+    expect(yearlyMonthlyPrice("PLUS")).toBe(23_000);
+    expect(yearlyMonthlyPrice("PRO")).toBe(47_000);
   });
 });

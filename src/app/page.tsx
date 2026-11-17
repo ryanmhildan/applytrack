@@ -6,6 +6,7 @@ import { ProductPreview } from "@/components/landing/product-preview";
 import { CursorField } from "@/components/landing/cursor-field";
 import { LogoWall } from "@/components/landing/logo-wall";
 import { MotionFooter } from "@/components/landing/motion-footer";
+import { PricingPlans } from "@/components/landing/pricing-plans";
 import { JOB_PLATFORMS } from "@/lib/job-sources";
 import { Preferences } from "@/components/preferences";
 import { StatusIcon } from "@/components/status-icon";
@@ -314,30 +315,7 @@ function Pricing({ l }: { l: L }) {
     <section id="harga" className="bg-surface/50 py-24">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <SectionHeading eyebrow={l.pricing.eyebrow} title={l.pricing.title} body={l.pricing.body} />
-        <div className="relative mx-auto mt-14 max-w-md">
-          <div aria-hidden className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-accent/20 to-status-applied/10 blur-2xl" />
-          <div className="card p-8">
-            <div className="flex items-center justify-between">
-              <p className="font-semibold text-ink-strong">{l.pricing.plan}</p>
-              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink">{l.pricing.allFeatures}</span>
-            </div>
-            <p className="mt-4 flex items-baseline gap-1">
-              <span className="text-5xl font-semibold tracking-tight text-ink-strong">Rp0</span>
-              <span className="text-ink-muted">{l.pricing.perMonth}</span>
-            </p>
-            <ul className="mt-7 space-y-3">
-              {l.pricing.features.map((f) => (
-                <li key={f} className="flex items-center gap-3 text-ink">
-                  <Icon name="check" className="size-4 shrink-0 text-accent" />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            <Link href="/signup" className="btn-primary mt-8 w-full py-3 text-base">
-              {l.pricing.cta} <Icon name="arrowRight" className="size-4" />
-            </Link>
-          </div>
-        </div>
+        <PricingPlans />
       </div>
     </section>
   );

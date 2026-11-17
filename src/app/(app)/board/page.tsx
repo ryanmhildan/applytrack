@@ -30,7 +30,10 @@ export default async function BoardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="page-title">{t.meta.board}</h1>
-        <p className="page-subtitle">{t.board.subtitle}</p>
+        <p className="page-subtitle">
+          <span className="md:hidden">{t.board.subtitleMobile}</span>
+          <span className="hidden md:inline">{t.board.subtitle}</span>
+        </p>
       </div>
       <Board initial={apps.map((a) => ({ ...a, updatedAt: a.updatedAt.toISOString() }))} />
     </div>

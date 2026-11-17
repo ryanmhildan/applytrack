@@ -51,3 +51,11 @@ export function quotaUsage(plan: PlanId, currentCount: number) {
 export const PLAN_SWITCH_ENABLED = process.env.NODE_ENV !== "production";
 
 export const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
+
+/** Discount for paying a year up front, shown on the pricing page. */
+export const YEARLY_DISCOUNT = 0.2;
+
+/** Monthly price when billed yearly, rounded to whole thousands of rupiah. */
+export function yearlyMonthlyPrice(plan: PlanId) {
+  return Math.round((PLAN_INFO[plan].price * (1 - YEARLY_DISCOUNT)) / 1000) * 1000;
+}
