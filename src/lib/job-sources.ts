@@ -57,3 +57,6 @@ export function detectJobSource(source: string | null | undefined, jobUrl?: stri
   if (WEBSITE.some((k) => lower.includes(k))) return { kind: "website", name: text };
   return { kind: "other", name: text };
 }
+
+/** Every platform ApplyTrack recognizes, for the landing page logo wall. */
+export const JOB_PLATFORMS = PLATFORMS.map(({ name, domain, color }) => ({ name, domain, color }));

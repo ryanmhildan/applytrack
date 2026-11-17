@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
-import { STATUSES, STATUS_META } from "@/lib/domain";
 import { avatarUrl } from "@/lib/avatar-url";
 import { PhotoForm, ProfileForm } from "@/components/account-forms";
 import { Avatar, PlanBadge } from "@/components/avatar";
 import { getI18n } from "@/i18n/server";
-import { StatusIcon } from "@/components/status-icon";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.meta.profile };
@@ -16,15 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ProfilePage() {
   const [user, { t, intl }] = await Promise.all([requireUser(), getI18n()]);
   const dateFmt = new Intl.DateTimeFormat(intl, { day: "numeric", month: "long", year: "numeric" });
-  const [account, counts] = await Promise.all([
-    db.user.findUniqueOrThrow({
-      where: { id: user.id },
-      select: { createdAt: true, googleId: true, passwordHash: true },
-    }),
-    db.application.groupBy({ by: ["status"], where: { userId: user.id }, _count: { _all: true } }),
-  ]);
-  const byStatus = Object.fromEntries(counts.map((c) => [c.status, c._count._all]));
-  const total = counts.reduce((sum, c) => sum + c._count._all, 0);
+  const account = await db.user.findUniqueOrThrow({
+    where: { id: user.id },
+    select: { createdAt: true, googleId: true, passwordHash: true },
+  });
 
   const methods = [
     account.passwordHash && t.profile.methodPassword,
@@ -54,24 +47,6 @@ export default async function ProfilePage() {
           </div>
         </div>
         <Link href="/settings" className="btn-ghost self-start sm:self-center">{t.meta.settings}</Link>
-      </section>
-
-      <section className="card p-5 sm:p-6">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="section-title">{t.profile.summary}</h2>
-          <span className="text-sm text-ink-muted">{t.profile.total(total)}</span>
-        </div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {STATUSES.map((s) => (
-            <div key={s} className="rounded-xl border border-line bg-surface-muted/60 px-3 py-2.5">
-              <dt className="flex items-center gap-1.5 text-xs text-ink-muted">
-                <StatusIcon status={s} className="size-5 rounded-md" />
-                {STATUS_META[s].label}
-              </dt>
-              <dd className="mt-0.5 text-xl font-semibold tabular-nums text-ink-strong">{byStatus[s] ?? 0}</dd>
-            </div>
-          ))}
-        </dl>
       </section>
 
       <section className="card p-5 sm:p-6">

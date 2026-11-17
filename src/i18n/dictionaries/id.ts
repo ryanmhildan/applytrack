@@ -56,8 +56,16 @@ const id: Dictionary = {
       demoAccount: "Akun demo:",
       bullets: ["Tanpa kartu kredit", "Nyaman di HP & laptop", "Data hanya milikmu"],
     },
-    sourcesLabel: "Lacak lowongan dari mana pun:",
-    sources: ["LinkedIn", "Glints", "JobStreet", "Kalibrr", "Website perusahaan", "Referral teman"],
+    sources: {
+      eyebrow: "Semua job board",
+      title: "Lacak lowongan dari mana saja",
+      body: (n: number) =>
+        `Ketemu di LinkedIn, JobStreet, Indeed, atau dari teman? Cukup simpan sekali. ApplyTrack mengenali ${n} job board dan memasang logonya di setiap kartu.`,
+      listLabel: "Job board yang dikenali",
+      website: "Website perusahaan",
+      referral: "Referral teman",
+      board: "Board ApplyTrack-mu",
+    },
     compare: {
       eyebrow: "Kenapa ApplyTrack",
       title: "Cari kerja sudah cukup melelahkan.",
@@ -150,6 +158,11 @@ const id: Dictionary = {
       secondary: "Masuk",
     },
     footerTagline: "Lacak lamaran, raih offer.",
+    footer: {
+      title: "Siap raih offer berikutnya?",
+      marquee: ["Satu board untuk semua lamaran", "Pengingat follow-up", "Jadwal interview", "Insight response rate", "Gratis selama beta"],
+      backToTop: "Kembali ke atas",
+    },
     preview: {
       label: "ApplyTrack · Board",
       kpis: ["Total lamaran", "Response rate", "Interview rate"],
@@ -207,6 +220,19 @@ const id: Dictionary = {
     followUpHint: (days: number) => `Status Applied tanpa kabar lebih dari ${days} hari ·`,
     followUpChange: "ubah",
     allFresh: "Semua lamaran masih segar.",
+    heroSummary: (interviews: number, followUps: number) =>
+      interviews === 0 && followUps === 0
+        ? "Semua berjalan lancar. Pertahankan semangatnya!"
+        : [
+            interviews > 0 && `${interviews} interview mendatang`,
+            followUps > 0 && `${followUps} lamaran perlu di-follow-up`,
+          ]
+            .filter(Boolean)
+            .join(" dan ") + ".",
+    ctaAdd: "Tambah lamaran",
+    ctaBoard: "Buka board",
+    thisWeek: "Minggu ini",
+    pipelineTotal: "total",
   },
 
   board: {
@@ -265,12 +291,10 @@ const id: Dictionary = {
   },
 
   profile: {
-    subtitle: "Informasi akun dan ringkasan aktivitasmu.",
+    subtitle: "Informasi akun dan foto profilmu.",
     joined: (date: string) => `Bergabung ${date}`,
     methodPassword: "Email & password",
     methodGoogle: "Google",
-    summary: "Ringkasan lamaran",
-    total: (n: number) => `${n} total`,
     photo: "Foto profil",
     personal: "Informasi pribadi",
     name: "Nama",

@@ -3,6 +3,10 @@ import Link from "next/link";
 import { FOLLOW_UP_AFTER_DAYS, STATUSES, STATUS_META } from "@/lib/domain";
 import { Icon, type IconName } from "@/components/landing/icons";
 import { ProductPreview } from "@/components/landing/product-preview";
+import { CursorField } from "@/components/landing/cursor-field";
+import { LogoWall } from "@/components/landing/logo-wall";
+import { MotionFooter } from "@/components/landing/motion-footer";
+import { JOB_PLATFORMS } from "@/lib/job-sources";
 import { Preferences } from "@/components/preferences";
 import { StatusIcon } from "@/components/status-icon";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -47,7 +51,6 @@ export default async function Home() {
         <HowItWorks l={l} />
         <Pricing l={l} />
         <Faq l={l} />
-        <FinalCta l={l} />
       </main>
       <SiteFooter l={l} />
     </div>
@@ -92,11 +95,7 @@ function SiteHeader({ l }: { l: L }) {
 function Hero({ l }: { l: L }) {
   return (
     <section className="relative">
-      {/* Faint grid that fades out toward the edges */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,var(--color-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-line)_1px,transparent_1px)] bg-[size:44px_44px] opacity-60 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_30%,black,transparent)]"
-      />
+      <CursorField />
       <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:pb-28 lg:pt-20">
         <div className="animate-rise">
           <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-soft px-3 py-1 text-xs font-medium text-accent-ink">
@@ -144,17 +143,37 @@ function Hero({ l }: { l: L }) {
 }
 
 function Sources({ l }: { l: L }) {
+  const s = l.sources;
   return (
-    <section className="border-y border-line/70 bg-surface/60">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-4 py-8 sm:px-6 md:flex-row md:gap-8">
-        <p className="shrink-0 text-sm font-medium text-ink-muted">{l.sourcesLabel}</p>
-        <ul className="flex flex-wrap justify-center gap-2 md:justify-start">
-          {l.sources.map((s) => (
-            <li key={s} className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm text-ink-secondary">
-              {s}
-            </li>
-          ))}
-        </ul>
+    <section className="border-y border-line/70 bg-surface/50 py-20">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <SectionHeading eyebrow={s.eyebrow} title={s.title} body={s.body(JOB_PLATFORMS.length)} />
+      </div>
+      <div className="mt-12">
+        <LogoWall label={s.listLabel} />
+      </div>
+      {/* Everything ends up on one board */}
+      <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-sm sm:px-6">
+        <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-ink-secondary shadow-soft">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-accent" aria-hidden>
+            <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20" />
+          </svg>
+          {s.website}
+        </span>
+        <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-ink-secondary shadow-soft">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-accent" aria-hidden>
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          {s.referral}
+        </span>
+        <span aria-hidden className="flex items-center gap-1 text-ink-faint">
+          <span className="h-px w-8 bg-linear-to-r from-transparent to-line-strong" />
+          <Icon name="arrowRight" className="size-4" />
+        </span>
+        <span className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 font-medium text-on-ink shadow-glow">
+          <Icon name="kanban" className="size-4" />
+          {s.board}
+        </span>
       </div>
     </section>
   );
@@ -343,45 +362,20 @@ function Faq({ l }: { l: L }) {
   );
 }
 
-function FinalCta({ l }: { l: L }) {
-  return (
-    <section className="px-4 pb-24 sm:px-6">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-panel px-6 py-16 text-center shadow-lift sm:px-12 sm:py-20">
-        <div aria-hidden className="absolute -left-20 -top-24 size-72 rounded-full bg-accent/40 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-24 -right-16 size-72 rounded-full bg-status-applied/25 blur-3xl" />
-        <div className="relative">
-          <h2 className="mx-auto max-w-2xl text-3xl font-semibold tracking-tight text-on-panel sm:text-4xl">{l.finalCta.title}</h2>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-on-panel/75">{l.finalCta.body}</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/signup" className="btn bg-on-panel px-5 py-3 text-base text-panel hover:bg-on-panel/90">
-              {l.finalCta.primary} <Icon name="arrowRight" className="size-4" />
-            </Link>
-            <Link href="/login" className="btn border border-on-panel/25 px-5 py-3 text-base text-on-panel hover:bg-on-panel/10">
-              {l.finalCta.secondary}
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function SiteFooter({ l }: { l: L }) {
   return (
-    <footer className="border-t border-line/70">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-ink-muted sm:flex-row sm:px-6">
-        <div className="flex items-center gap-3">
-          <Logo />
-          <span className="hidden sm:inline">· {l.footerTagline}</span>
-        </div>
-        <nav aria-label={l.footerNav} className="flex flex-wrap justify-center gap-x-5 gap-y-2">
-          {navItems(l).map((n) => (
-            <a key={n.href} href={n.href} className="transition hover:text-ink-strong">{n.label}</a>
-          ))}
-          <Link href="/login" className="transition hover:text-ink-strong">{l.login}</Link>
-        </nav>
-        <p>© {new Date().getFullYear()} ApplyTrack</p>
-      </div>
-    </footer>
+    <MotionFooter
+      text={{
+        title: l.footer.title,
+        body: l.finalCta.body,
+        primary: l.finalCta.primary,
+        secondary: l.finalCta.secondary,
+        marquee: l.footer.marquee,
+        backToTop: l.footer.backToTop,
+        tagline: l.footerTagline,
+        nav: navItems(l),
+        navLabel: l.footerNav,
+      }}
+    />
   );
 }

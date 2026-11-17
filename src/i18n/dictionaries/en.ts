@@ -56,8 +56,16 @@ const en = {
       demoAccount: "Demo account:",
       bullets: ["No credit card", "Works on phone & laptop", "Your data stays yours"],
     },
-    sourcesLabel: "Track openings from anywhere:",
-    sources: ["LinkedIn", "Glints", "JobStreet", "Kalibrr", "Company websites", "Referrals from friends"],
+    sources: {
+      eyebrow: "Every job board",
+      title: "Track openings from anywhere",
+      body: (n: number) =>
+        `Found it on LinkedIn, JobStreet, Indeed or through a friend? Save it once. ApplyTrack recognizes ${n} job boards and puts the right logo on every card.`,
+      listLabel: "Recognized job boards",
+      website: "Company websites",
+      referral: "Referrals from friends",
+      board: "Your ApplyTrack board",
+    },
     compare: {
       eyebrow: "Why ApplyTrack",
       title: "Job hunting is tiring enough.",
@@ -150,6 +158,11 @@ const en = {
       secondary: "Sign in",
     },
     footerTagline: "Track applications, land offers.",
+    footer: {
+      title: "Ready for your next offer?",
+      marquee: ["One board for every application", "Follow-up reminders", "Interview schedule", "Response-rate insights", "Free during the beta"],
+      backToTop: "Back to top",
+    },
     preview: {
       label: "ApplyTrack · Board",
       kpis: ["Applications", "Response rate", "Interview rate"],
@@ -207,6 +220,19 @@ const en = {
     followUpHint: (days: number) => `Applied with no news for more than ${days} days ·`,
     followUpChange: "change",
     allFresh: "Every application is still fresh.",
+    heroSummary: (interviews: number, followUps: number) =>
+      interviews === 0 && followUps === 0
+        ? "Everything is on track. Keep the momentum going!"
+        : [
+            interviews > 0 && `${interviews} upcoming interview${interviews === 1 ? "" : "s"}`,
+            followUps > 0 && `${followUps} application${followUps === 1 ? "" : "s"} waiting for a follow-up`,
+          ]
+            .filter(Boolean)
+            .join(" and ") + ".",
+    ctaAdd: "Add application",
+    ctaBoard: "Open board",
+    thisWeek: "This week",
+    pipelineTotal: "total",
   },
 
   board: {
@@ -265,12 +291,10 @@ const en = {
   },
 
   profile: {
-    subtitle: "Your account details and activity overview.",
+    subtitle: "Your account details and profile photo.",
     joined: (date: string) => `Joined ${date}`,
     methodPassword: "Email & password",
     methodGoogle: "Google",
-    summary: "Applications overview",
-    total: (n: number) => `${n} total`,
     photo: "Profile photo",
     personal: "Personal information",
     name: "Name",
