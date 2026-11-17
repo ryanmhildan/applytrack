@@ -5,7 +5,7 @@ import { JOB_PLATFORMS } from "@/lib/job-sources";
 
 type Platform = (typeof JOB_PLATFORMS)[number];
 
-function PlatformLogo({ platform }: { platform: Platform }) {
+export function PlatformLogo({ platform }: { platform: Platform }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (

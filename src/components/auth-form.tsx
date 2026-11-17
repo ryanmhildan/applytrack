@@ -1,22 +1,72 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { login, signup } from "@/actions/auth";
 import { useI18n } from "@/i18n/client";
 
+/** Fades up a few pixels into place; `i` staggers rows slightly. */
+function Reveal({ i, children, className = "" }: { i: number; children: ReactNode; className?: string }) {
+  return (
+    <div className={`reveal ${className}`} style={{ "--i": i } as CSSProperties}>
+      {children}
+    </div>
+  );
+}
+
+/** A 2px frame that lights up in the accent colour around the cursor. */
+function Spotlight({ children }: { children: ReactNode }) {
+  function onMove(e: PointerEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--x", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--y", `${e.clientY - rect.top}px`);
+  }
+  return (
+    <div onPointerMove={onMove} className="spotlight relative rounded-[0.9rem] p-0.5">
+      {children}
+    </div>
+  );
+}
+
+/** Thin accent line that fades in under a button on hover. */
+function BottomGlow() {
+  return (
+    <>
+      <span aria-hidden className="absolute inset-x-0 -bottom-px h-px bg-linear-to-r from-transparent via-accent-2 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
+      <span aria-hidden className="absolute inset-x-10 -bottom-px mx-auto h-px w-1/2 bg-linear-to-r from-transparent via-accent to-transparent opacity-0 blur-sm transition duration-500 group-hover/btn:opacity-100" />
+    </>
+  );
+}
+
+function EyeIcon({ off }: { off: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4.5" aria-hidden>
+      {off ? (
+        <path d="M10.7 5.1A10.7 10.7 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
+      ) : (
+        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+      )}
+    </svg>
+  );
+}
+
 export function AuthForm({ mode, notice }: { mode: "login" | "signup"; notice?: string }) {
   const [state, action, pending] = useActionState(mode === "login" ? login : signup, undefined);
+  const [showPassword, setShowPassword] = useState(false);
   const isSignup = mode === "signup";
   const { t } = useI18n();
+  // Stagger steps; the signup name field adds two rows before the email field.
+  const o = isSignup ? 2 : 0;
 
   return (
-    <form key={JSON.stringify(state?.values ?? null)} action={action} className="card w-full max-w-sm space-y-5 p-7">
-      <div>
-        <h1 className="text-xl font-semibold">{isSignup ? t.auth.signupTitle : t.auth.loginTitle}</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          {isSignup ? t.auth.signupSubtitle : t.auth.loginSubtitle}
-        </p>
+    <form key={JSON.stringify(state?.values ?? null)} action={action} className="w-full max-w-sm space-y-4">
+      <div className="space-y-2 pb-2">
+        <Reveal i={0} className="w-fit">
+          <h1 className="text-3xl font-bold tracking-tight text-ink-strong">{isSignup ? t.auth.signupTitle : t.auth.loginTitle}</h1>
+        </Reveal>
+        <Reveal i={1} className="w-fit">
+          <p className="text-sm text-ink-muted">{isSignup ? t.auth.signupSubtitle : t.auth.loginSubtitle}</p>
+        </Reveal>
       </div>
 
       {notice && (
@@ -25,40 +75,72 @@ export function AuthForm({ mode, notice }: { mode: "login" | "signup"; notice?: 
         </p>
       )}
 
-      {/* A plain link, not <Link>: the route handler redirects off-site to Google. */}
-      <a href="/auth/google" className="btn-ghost w-full">
-        <GoogleLogo />
-        {isSignup ? t.auth.googleSignup : t.auth.googleLogin}
-      </a>
+      <Reveal i={2}>
+        {/* A plain link, not <Link>: the route handler redirects off-site to Google. */}
+        <a href="/auth/google" className="btn-ghost group/btn relative w-full">
+          <GoogleLogo />
+          {isSignup ? t.auth.googleSignup : t.auth.googleLogin}
+          <BottomGlow />
+        </a>
+      </Reveal>
 
-      <div className="flex items-center gap-3 text-xs text-ink-muted" aria-hidden>
-        <span className="h-px flex-1 bg-line" />
-        {t.auth.orEmail}
-        <span className="h-px flex-1 bg-line" />
-      </div>
+      <Reveal i={3}>
+        <div className="flex items-center gap-3 text-xs text-ink-muted" aria-hidden>
+          <span className="flex-1 border-t border-dashed border-line-strong" />
+          {t.auth.orEmail}
+          <span className="flex-1 border-t border-dashed border-line-strong" />
+        </div>
+      </Reveal>
 
       {isSignup && (
         <div>
-          <label htmlFor="name" className="label">{t.auth.name}</label>
-          <input id="name" name="name" className="input" autoComplete="name" defaultValue={state?.values?.name} required />
+          <Reveal i={4} className="w-fit">
+            <label htmlFor="name" className="label">{t.auth.name}</label>
+          </Reveal>
+          <Reveal i={5}>
+            <Spotlight>
+              <input id="name" name="name" className="input" autoComplete="name" defaultValue={state?.values?.name} required />
+            </Spotlight>
+          </Reveal>
           {state?.errors?.name && <p className="field-error">{state.errors.name[0]}</p>}
         </div>
       )}
       <div>
-        <label htmlFor="email" className="label">{t.auth.email}</label>
-        <input id="email" name="email" type="email" className="input" autoComplete="email" defaultValue={state?.values?.email} required />
+        <Reveal i={4 + o} className="w-fit">
+          <label htmlFor="email" className="label">{t.auth.email}</label>
+        </Reveal>
+        <Reveal i={5 + o}>
+          <Spotlight>
+            <input id="email" name="email" type="email" className="input" autoComplete="email" placeholder="you@example.com" defaultValue={state?.values?.email} required />
+          </Spotlight>
+        </Reveal>
         {state?.errors?.email && <p className="field-error">{state.errors.email[0]}</p>}
       </div>
       <div>
-        <label htmlFor="password" className="label">{t.auth.password}</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          className="input"
-          autoComplete={isSignup ? "new-password" : "current-password"}
-          required
-        />
+        <Reveal i={6 + o} className="w-fit">
+          <label htmlFor="password" className="label">{t.auth.password}</label>
+        </Reveal>
+        <Reveal i={7 + o}>
+          <Spotlight>
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              className="input pr-11"
+              autoComplete={isSignup ? "new-password" : "current-password"}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
+              aria-pressed={showPassword}
+              className="absolute inset-y-0.5 right-0.5 flex w-11 items-center justify-center rounded-r-xl text-ink-muted transition hover:text-ink-strong"
+            >
+              <EyeIcon off={showPassword} />
+            </button>
+          </Spotlight>
+        </Reveal>
         {state?.errors?.password?.map((e) => (
           <p key={e} className="field-error">{e}</p>
         ))}
@@ -70,16 +152,22 @@ export function AuthForm({ mode, notice }: { mode: "login" | "signup"; notice?: 
         </p>
       )}
 
-      <button type="submit" disabled={pending} className="btn-primary w-full">
-        {pending ? t.auth.processing : isSignup ? t.auth.signupButton : t.auth.loginButton}
-      </button>
+      <Reveal i={8 + o} className="pt-2">
+        <button type="submit" disabled={pending} className="btn-primary group/btn relative w-full py-3 shadow-glow">
+          {pending ? t.auth.processing : isSignup ? t.auth.signupButton : t.auth.loginButton}
+          {!pending && <span aria-hidden className="transition group-hover/btn:translate-x-0.5">→</span>}
+          <BottomGlow />
+        </button>
+      </Reveal>
 
-      <p className="text-center text-sm text-ink-muted">
-        {isSignup ? t.auth.haveAccount : t.auth.noAccount}
-        <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-accent-ink underline underline-offset-4 hover:no-underline">
-          {isSignup ? t.auth.switchToLogin : t.auth.switchToSignup}
-        </Link>
-      </p>
+      <Reveal i={9 + o}>
+        <p className="text-center text-sm text-ink-muted">
+          {isSignup ? t.auth.haveAccount : t.auth.noAccount}
+          <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-accent-ink underline underline-offset-4 hover:no-underline">
+            {isSignup ? t.auth.switchToLogin : t.auth.switchToSignup}
+          </Link>
+        </p>
+      </Reveal>
     </form>
   );
 }
