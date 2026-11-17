@@ -59,6 +59,8 @@ export function AuthShowcase({ tagline }: { tagline: string }) {
                 // Set here, not via a CSS variable: the theme's animation value resolves variables at :root.
                 animationDuration: `${o.duration}s`,
                 animationDelay: `${(-o.duration * i) / o.platforms.length}s`,
+                // Resting spot on the orbit, used once animation stops (prefers-reduced-motion collapses it).
+                transform: `rotate(${(360 * i) / o.platforms.length}deg) translateY(${o.radius}px) rotate(${(-360 * i) / o.platforms.length}deg)`,
               } as CSSProperties
             }
           >

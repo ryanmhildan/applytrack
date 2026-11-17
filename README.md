@@ -13,7 +13,11 @@ Board Kanban, timeline aktivitas, dan dashboard insight dalam satu aplikasi web 
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma_7-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 
-[Fitur](#fitur) · [Tech stack](#tech-stack) · [Memulai](#memulai) · [Arsitektur](#arsitektur) · [Testing](#testing)
+[Tangkapan layar](#tangkapan-layar) · [Fitur](#fitur) · [Tech stack](#tech-stack) · [Memulai](#memulai) · [Arsitektur](#arsitektur) · [Testing](#testing)
+
+<br />
+
+<img src="docs/screenshots/dashboard.png" alt="Dashboard ApplyTrack: KPI lamaran, grafik per minggu, pipeline, interview mendatang, dan pengingat follow-up" width="900" />
 
 </div>
 
@@ -25,11 +29,46 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 
 > **Coba langsung.** Setelah `npm run setup`, masuk dengan akun demo `demo@applytrack.dev` / `demo1234`.
 
+## Tangkapan layar
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/board.png" alt="Board Kanban dengan lima kolom status" /></td>
+    <td width="50%"><img src="docs/screenshots/application.png" alt="Detail lamaran dengan gaji, jadwal interview, dan timeline" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Board Kanban</b>: geser kartu antar status, lengkap dengan logo sumber lowongan.</td>
+    <td align="center"><b>Detail lamaran</b>: gaji, jadwal interview, catatan, dan timeline otomatis.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/landing.png" alt="Landing page ApplyTrack" /></td>
+    <td><img src="docs/screenshots/login.png" alt="Halaman masuk dengan logo job board yang mengorbit" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Landing page</b> dengan pratinjau produk interaktif.</td>
+    <td align="center"><b>Halaman masuk</b>: email/password atau Google.</td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/dashboard-dark.png" alt="Dashboard dalam mode gelap" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><b>Mode gelap</b>, tersedia di semua halaman.</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-mobile.png" alt="Dashboard di ponsel" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/board-mobile.png" alt="Board di ponsel dengan tab status" width="260" />
+</p>
+<p align="center"><b>Di ponsel</b>, board berubah menjadi tab status sehingga tidak perlu menggeser layar ke samping.</p>
+
 ## Fitur
 
 ### Mengelola lamaran
 
 - **Board Kanban** dengan lima kolom: Wishlist → Applied → Interview → Offer / Rejected. Kartu bisa digeser antar kolom dan diurutkan ulang, dengan update optimistis dan rollback otomatis bila server gagal.
+- **Board ramah ponsel.** Di layar kecil, kolom diganti tab status beserta jumlahnya. Kartu dipindah dengan tombol *Pindah ke tahap berikutnya* atau lewat bottom sheet berisi semua status, karena drag & drop tidak berjalan di layar sentuh.
 - **Logo sumber lowongan.** Link dari LinkedIn, JobStreet, Glints, Indeed, dan 11 job board lain dikenali, lalu logonya ditampilkan di kartu.
 - **Detail lamaran:** gaji dalam rupiah, link lowongan, catatan, dan jadwal interview. Status otomatis pindah ke *Interview* saat interview dijadwalkan.
 - **Timeline aktivitas.** Lamaran dibuat, status berubah, catatan ditambah, interview dijadwalkan: semuanya tercatat.
@@ -40,17 +79,20 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Dashboard:** total lamaran, *response rate*, *interview rate*, jumlah offer, grafik lamaran per minggu, dan distribusi pipeline.
 - **Interview mendatang** dan **pengingat follow-up** untuk lamaran *Applied* yang belum ada kabar (default 14 hari, bisa diatur per akun).
 
-### Akun
+### Akun dan keamanan
 
 - **Autentikasi** dengan email dan password (bcrypt) atau **Google** (OAuth + PKCE), menggunakan sesi JWT di cookie `httpOnly`.
+- **Pembatasan percobaan login.** Setelah 5 kali gagal, email dikunci selama 15 menit. Ada juga batas 20 kali gagal per alamat IP. Penghitungnya disimpan di database, jadi tetap berlaku di banyak instance server.
+- **Cek password bocor** lewat [Have I Been Pwned](https://haveibeenpwned.com/Passwords) saat daftar dan ganti password. Hanya 5 karakter awal hash SHA-1 yang dikirim (*k-anonymity*). Jika layanan tidak bisa dihubungi, pendaftaran tetap jalan.
+- **Keluar dari semua perangkat.** Setiap token sesi membawa versi sesi pengguna. Menaikkan versi itu, lewat tombol di Pengaturan atau saat ganti password, langsung membatalkan semua sesi lama.
 - **Profil dan pengaturan:** foto profil (dipotong 256×256 dan di-encode ulang ke WebP dengan `sharp`, atau memakai foto Google), ganti nama, buat atau ganti password, dan hapus akun.
-- **Paket Free / Plus / Pro** dengan batas 30 / 200 / tanpa batas lamaran. Harga dan batas diatur di [`src/lib/plans.ts`](src/lib/plans.ts). Pembayaran belum tersedia, jadi paket hanya bisa diganti di mode development.
+- **Paket Free / Plus / Pro** dengan batas 30 / 200 / tanpa batas lamaran, ditampilkan di landing page dengan pilihan tagihan bulanan atau tahunan (hemat 20%). Harga dan batas diatur di [`src/lib/plans.ts`](src/lib/plans.ts). Pembayaran belum tersedia, jadi paket hanya bisa diganti di mode development.
 
 ### Pengalaman pengguna
 
 - **Bahasa Inggris dan Indonesia**, serta **mode terang dan gelap**. Pilihan disimpan di cookie supaya server langsung merender bahasa dan tema yang tepat tanpa kedipan. Tanpa pilihan, tema mengikuti pengaturan sistem.
-- **Animasi yang terukur:** count-up KPI, grafik yang tumbuh, latar interaktif yang mengikuti kursor, dan footer *curtain reveal*. Semuanya berhenti saat pengguna mengaktifkan *reduce motion*.
-- **Responsif** dari ponsel sampai desktop.
+- **Animasi yang terukur:** count-up KPI, grafik yang tumbuh, logo job board yang mengorbit di halaman masuk, latar interaktif yang mengikuti kursor, dan footer *curtain reveal*. Semuanya berhenti saat pengguna mengaktifkan *reduce motion*.
+- **Responsif** dari ponsel sampai desktop, tanpa scroll horizontal di ponsel.
 
 ## Tech stack
 
@@ -154,12 +196,15 @@ src/
 │   ├── job-sources.ts       # pengenalan job board dari URL lowongan
 │   ├── token.ts             # tanda tangan dan verifikasi JWT sesi
 │   ├── session.ts           # baca/tulis cookie sesi
+│   ├── rate-limit.ts        # aturan pembatasan login (murni, mudah dites)
+│   ├── login-throttle.ts    # penyimpanan penghitung login gagal di database
+│   ├── pwned.ts             # cek password bocor (Have I Been Pwned, k-anonymity)
 │   ├── google-oauth.ts      # OAuth Google + PKCE, verifikasi ID token
 │   ├── dal.ts               # Data Access Layer: sesi → user, cek kepemilikan data
 │   └── db.ts                # Prisma client
 └── proxy.ts                 # redirect cepat berbasis cookie (Next.js 16 Proxy)
 prisma/
-├── schema.prisma            # User, Application, Activity
+├── schema.prisma            # User, Application, Activity, LoginThrottle
 ├── migrations/
 └── seed.ts                  # data demo
 ```
@@ -170,6 +215,7 @@ prisma/
 - **Otorisasi berlapis.** `proxy.ts` hanya melakukan redirect cepat berdasarkan cookie. Pemeriksaan sebenarnya ada di Data Access Layer (`requireUser`, `assertOwned`). Setiap query difilter dengan `userId`, sehingga data milik pengguna lain menghasilkan 404.
 - **Validasi di server.** Semua input diparse dengan Zod di Server Action. Link lowongan dibatasi ke `http(s)` untuk mencegah link `javascript:`. Saat validasi gagal, nilai yang sudah diketik dikembalikan ke form.
 - **Tidak membocorkan akun.** Email yang tidak terdaftar dan password yang salah menghasilkan pesan yang sama.
+- **Sesi bisa dicabut tanpa tabel sesi.** JWT tetap *stateless*, tetapi DAL sudah membaca user di setiap request. Membandingkan `sessionVersion` di token dengan di database tidak menambah query, dan cukup untuk mencabut semua sesi sekaligus.
 - **Render dinamis per request.** Hampir semua halaman bergantung pada sesi pengguna, sehingga Cache Components dimatikan demi kesederhanaan tanpa mengorbankan kecepatan.
 
 ## Testing
@@ -184,7 +230,8 @@ Unit test mencakup:
 - Aturan follow-up
 - Pemindahan dan pengurutan kartu board (antar kolom, dalam kolom yang sama, index di luar batas)
 - Validasi form (field kosong, konversi angka/tanggal, rentang gaji, link `javascript:`)
-- Token sesi (round-trip, secret salah, token kedaluwarsa atau dimodifikasi, secret lemah)
+- Token sesi (round-trip, secret salah, token kedaluwarsa atau dimodifikasi, secret lemah, token lama tanpa versi)
+- Pembatasan login (batas gagal, durasi kunci, jendela waktu baru) dan cek password bocor (hanya prefix hash yang dikirim, fail-open)
 - Login Google (URL otorisasi dengan state/nonce/PKCE, cookie transaksi, redirect URI)
 - Pengenalan sumber lowongan, paket akun, dan kelengkapan kamus EN/ID
 
@@ -192,6 +239,7 @@ Setiap push ke `main` dan setiap pull request menjalankan lint, typecheck, test,
 
 ## Roadmap
 
+- [ ] Lupa password dan verifikasi email
 - [ ] Test end-to-end dengan Playwright untuk alur login → board → detail
 - [ ] Pengingat interview lewat email
 - [ ] Import lowongan langsung dari URL
