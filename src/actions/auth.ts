@@ -7,6 +7,7 @@ import { createSession, deleteSession } from "@/lib/session";
 import { clearLoginFailures, loginLockRemaining, recordLoginFailure } from "@/lib/login-throttle";
 import { minutesLeft } from "@/lib/rate-limit";
 import { isPwnedPassword } from "@/lib/pwned";
+import { nextPathOr } from "@/lib/return-to";
 import { fieldErrors, formValues, type FormState } from "@/lib/validation";
 import { getSchemas } from "@/i18n/server";
 
@@ -56,7 +57,7 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
 
   await clearLoginFailures(email);
   await createSession(user.id, user.sessionVersion);
-  redirect("/dashboard");
+  redirect(nextPathOr(formData.get("next")));
 }
 
 export async function logout() {

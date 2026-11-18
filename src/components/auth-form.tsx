@@ -50,7 +50,7 @@ function EyeIcon({ off }: { off: boolean }) {
   );
 }
 
-export function AuthForm({ mode, notice }: { mode: "login" | "signup"; notice?: string }) {
+export function AuthForm({ mode, notice, next }: { mode: "login" | "signup"; notice?: string; /** Same-site path to return to after signing in. */ next?: string }) {
   const [state, action, pending] = useActionState(mode === "login" ? login : signup, undefined);
   const [showPassword, setShowPassword] = useState(false);
   const isSignup = mode === "signup";
@@ -60,6 +60,7 @@ export function AuthForm({ mode, notice }: { mode: "login" | "signup"; notice?: 
 
   return (
     <form key={JSON.stringify(state?.values ?? null)} action={action} className="w-full max-w-sm space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <div className="space-y-2 pb-2">
         <Reveal i={0} className="w-fit">
           <h1 className="text-3xl font-bold tracking-tight text-ink-strong">{isSignup ? t.auth.signupTitle : t.auth.loginTitle}</h1>
@@ -77,7 +78,7 @@ export function AuthForm({ mode, notice }: { mode: "login" | "signup"; notice?: 
 
       <Reveal i={2}>
         {/* A plain link, not <Link>: the route handler redirects off-site to Google. */}
-        <a href="/auth/google" className="btn-ghost group/btn relative w-full">
+        <a href={next ? `/auth/google?next=${encodeURIComponent(next)}` : "/auth/google"} className="btn-ghost group/btn relative w-full">
           <GoogleLogo />
           {isSignup ? t.auth.googleSignup : t.auth.googleLogin}
           <BottomGlow />

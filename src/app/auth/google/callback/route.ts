@@ -1,6 +1,7 @@
 // Step 2 of "Continue with Google": Google redirects back here with a code.
 // Signs the user in, linking or creating the ApplyTrack account by email.
 import { NextResponse, type NextRequest } from "next/server";
+import { nextPathOr } from "@/lib/return-to";
 import { db } from "@/lib/db";
 import { sessionCookie } from "@/lib/session";
 import {
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
     return finish("/login?error=google_failed");
   }
 
-  const response = finish("/dashboard");
+  const response = finish(nextPathOr(tx.next));
   response.cookies.set(await sessionCookie(user.id, user.sessionVersion));
   return response;
 }

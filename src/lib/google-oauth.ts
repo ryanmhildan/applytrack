@@ -13,7 +13,7 @@ const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/ce
 export const OAUTH_COOKIE = "applytrack_google_oauth";
 export const OAUTH_COOKIE_MAX_AGE = 10 * 60; // seconds
 
-export type OAuthTransaction = { state: string; verifier: string; nonce: string };
+export type OAuthTransaction = { state: string; verifier: string; nonce: string; /** Same-site path to open after sign-in. */ next?: string };
 
 export type GoogleProfile = { googleId: string; email: string; name: string; picture: string | null };
 

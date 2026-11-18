@@ -1,5 +1,6 @@
 // Step 1 of "Continue with Google": send the visitor to Google's account picker.
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/return-to";
 import {
   OAUTH_COOKIE,
   OAUTH_COOKIE_MAX_AGE,
@@ -15,7 +16,10 @@ export function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?error=google_unconfigured", request.url));
   }
 
-  const tx = newTransaction();
+  // Kept in the transaction cookie, so only if it fits well under the ~4 KB cookie limit.
+  const wanted = safeNextPath(request.nextUrl.searchParams.get("next"));
+  const next = wanted && wanted.length <= 1500 ? wanted : null;
+  const tx = { ...newTransaction(), ...(next ? { next } : {}) };
   const response = NextResponse.redirect(
     authorizationUrl(config.clientId, redirectUri(request.nextUrl.origin), tx),
   );

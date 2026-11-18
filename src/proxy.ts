@@ -11,7 +11,10 @@ export async function proxy(request: NextRequest) {
   const session = await decryptSession(request.cookies.get("applytrack_session")?.value);
 
   if (!session && PROTECTED.some((p) => pathname.startsWith(p))) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    // Come back here after signing in (e.g. a job saved with the bookmarklet).
+    const login = new URL("/login", request.url);
+    login.searchParams.set("next", pathname + request.nextUrl.search);
+    return NextResponse.redirect(login);
   }
   if (session && (AUTH_PAGES.includes(pathname) || pathname === "/")) {
     return NextResponse.redirect(new URL("/dashboard", request.url));

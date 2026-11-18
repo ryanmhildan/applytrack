@@ -69,6 +69,8 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 
 - **Board Kanban** dengan lima kolom: Wishlist → Applied → Interview → Offer / Rejected. Kartu bisa digeser antar kolom dan diurutkan ulang, dengan update optimistis dan rollback otomatis bila server gagal.
 - **Board ramah ponsel.** Di layar kecil, kolom diganti tab status beserta jumlahnya. Kartu dipindah dengan tombol *Pindah ke tahap berikutnya* atau lewat bottom sheet berisi semua status, karena drag & drop tidak berjalan di layar sentuh.
+- **Impor dari link lowongan.** Tempel link LinkedIn, Glints, Kalibrr, atau job board lain, lalu perusahaan, posisi, lokasi, dan gaji terisi otomatis dari data terstruktur halamannya (`JobPosting` schema.org), dengan judul halaman sebagai cadangan. Permintaan ke URL pengguna dilindungi dari SSRF: hanya alamat publik yang boleh diakses, termasuk setelah redirect dan saat koneksi dibuat.
+- **Bookmarklet "Simpan ke ApplyTrack"** untuk situs yang memblokir impor dari server, seperti JobStreet. Bookmarklet membaca halaman lowongan yang sedang dibuka di browser pengguna, lalu membuka form lamaran baru yang sudah terisi. Bila pengguna belum login, mereka kembali ke form itu setelah login (`?next=` yang dibatasi ke path di situs sendiri).
 - **Logo sumber lowongan.** Link dari LinkedIn, JobStreet, Glints, Indeed, dan 11 job board lain dikenali, lalu logonya ditampilkan di kartu.
 - **Detail lamaran:** gaji dalam rupiah, link lowongan, catatan, dan jadwal interview. Status otomatis pindah ke *Interview* saat interview dijadwalkan.
 - **Timeline aktivitas.** Lamaran dibuat, status berubah, catatan ditambah, interview dijadwalkan: semuanya tercatat.
@@ -194,6 +196,11 @@ src/
 │   ├── validation.ts        # schema Zod untuk semua input
 │   ├── plans.ts             # paket akun dan batasnya
 │   ├── job-sources.ts       # pengenalan job board dari URL lowongan
+│   ├── job-import.ts        # baca detail lowongan dari HTML (JSON-LD, og:title)
+│   ├── job-fetch.ts         # ambil halaman lowongan dengan aman (anti-SSRF, retry)
+│   ├── net.ts               # cek alamat privat/lokal
+│   ├── bookmarklet.ts       # kode bookmarklet Simpan ke ApplyTrack
+│   ├── return-to.ts         # tujuan aman setelah login (?next=)
 │   ├── token.ts             # tanda tangan dan verifikasi JWT sesi
 │   ├── session.ts           # baca/tulis cookie sesi
 │   ├── rate-limit.ts        # aturan pembatasan login (murni, mudah dites)
@@ -233,6 +240,7 @@ Unit test mencakup:
 - Token sesi (round-trip, secret salah, token kedaluwarsa atau dimodifikasi, secret lemah, token lama tanpa versi)
 - Pembatasan login (batas gagal, durasi kunci, jendela waktu baru) dan cek password bocor (hanya prefix hash yang dikirim, fail-open)
 - Login Google (URL otorisasi dengan state/nonce/PKCE, cookie transaksi, redirect URI)
+- Impor lowongan (JSON-LD, judul halaman, konversi gaji) dan pemblokiran alamat privat
 - Pengenalan sumber lowongan, paket akun, dan kelengkapan kamus EN/ID
 
 Setiap push ke `main` dan setiap pull request menjalankan lint, typecheck, test, migrasi, dan build di GitHub Actions dengan PostgreSQL 17.
@@ -242,5 +250,4 @@ Setiap push ke `main` dan setiap pull request menjalankan lint, typecheck, test,
 - [ ] Lupa password dan verifikasi email
 - [ ] Test end-to-end dengan Playwright untuk alur login → board → detail
 - [ ] Pengingat interview lewat email
-- [ ] Import lowongan langsung dari URL
 - [ ] Pembayaran untuk paket Plus dan Pro
