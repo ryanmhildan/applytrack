@@ -80,6 +80,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 ### Insight
 
 - **Dashboard:** total lamaran, *response rate*, *interview rate*, jumlah offer, grafik lamaran per minggu, dan distribusi pipeline.
+- **Job board yang paling sering membalas:** response rate, interview rate, dan offer per sumber lowongan (LinkedIn, Glints, JobStreet, referral, website perusahaan, dan lainnya), dikenali dari isian sumber atau link lowongan. Sumber dengan kurang dari 5 lamaran terkirim ditandai "data masih sedikit" dan tidak dibandingkan. Semua paket melihat satu kalimat insight tentang sumber terbaik; tabel lengkapnya untuk Plus dan Pro.
 - **Interview mendatang** dan **pengingat follow-up** untuk lamaran *Applied* yang belum ada kabar (default 14 hari, bisa diatur per akun).
 - **Pengingat email harian** sekitar pukul 07.00 WIB: interview hari ini dan besok, serta lamaran yang baru jatuh tempo follow-up (lalu diulang seminggu sekali, bukan setiap hari). Email hanya dikirim kalau ada yang perlu diingatkan, dalam bahasa yang dipakai pengguna, dengan link berhenti langganan satu klik. Bisa dimatikan atau dites dari Pengaturan. Pengingat WhatsApp untuk Plus dan Pro menyusul.
 
@@ -211,6 +212,7 @@ src/
 │   ├── domain.ts            # logika bisnis murni: statistik, follow-up, urutan kartu
 │   ├── validation.ts        # schema Zod untuk semua input
 │   ├── plans.ts             # paket akun dan batasnya
+│   ├── source-insights.ts   # statistik per job board (murni, mudah dites)
 │   ├── job-sources.ts       # pengenalan job board dari URL lowongan
 │   ├── job-import.ts        # baca detail lowongan dari HTML (JSON-LD, og:title)
 │   ├── job-fetch.ts         # ambil halaman lowongan dengan aman (anti-SSRF, retry)

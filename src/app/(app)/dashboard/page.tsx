@@ -7,6 +7,8 @@ import { getI18n } from "@/i18n/server";
 import { StatusIcon } from "@/components/status-icon";
 import { CountUp } from "@/components/count-up";
 import { HeroLines } from "@/components/hero-lines";
+import { SourceInsights } from "@/components/source-insights";
+import { sourceHighlight, sourceInsights } from "@/lib/source-insights";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.meta.dashboard };
@@ -56,7 +58,7 @@ export default async function DashboardPage() {
   const [apps, interviews] = await Promise.all([
     db.application.findMany({
       where: { userId: user.id },
-      select: { id: true, company: true, role: true, status: true, appliedAt: true, updatedAt: true },
+      select: { id: true, company: true, role: true, status: true, appliedAt: true, updatedAt: true, source: true, jobUrl: true },
     }),
     db.activity.findMany({
       where: { type: "INTERVIEW", scheduledAt: { gte: now }, application: { userId: user.id } },
@@ -86,6 +88,7 @@ export default async function DashboardPage() {
   const followUps = apps.filter((a) => needsFollowUp(a, now, user.followUpDays));
   const maxWeek = Math.max(1, ...stats.weekly.map((w) => w.count));
   const thisWeek = stats.weekly.at(-1)?.count ?? 0;
+  const sourceRows = sourceInsights(apps);
 
   const kpis = [
     { label: t.dashboard.kpiTotal, value: stats.total, hint: t.dashboard.kpiTotalHint(stats.submitted), icon: "stack", tone: "from-accent to-accent-2" },
@@ -242,6 +245,14 @@ export default async function DashboardPage() {
           </div>
         </section>
       </div>
+
+      <SourceInsights
+        rows={user.plan === "FREE" ? [] : sourceRows}
+        highlight={sourceHighlight(sourceRows)}
+        plan={user.plan}
+        copy={t.dashboard.sources}
+        style={delay(520)}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Upcoming interviews */}
