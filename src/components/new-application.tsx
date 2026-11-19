@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createApplication } from "@/actions/applications";
 import { importJobFromUrl, type ImportResult } from "@/actions/job-import";
-import type { ImportedJob } from "@/lib/job-import";
+import { jobFromPastedText, type ImportedJob } from "@/lib/job-import";
 import { useI18n } from "@/i18n/client";
 import { ApplicationForm, type ApplicationDefaults } from "./application-form";
 import { BookmarkletInstall } from "./bookmarklet-install";
@@ -13,10 +13,13 @@ const toDefaults = (job: ImportedJob): ApplicationDefaults => ({
   role: job.role,
   location: job.location,
   source: job.source,
-  jobUrl: job.jobUrl,
+  jobUrl: job.jobUrl || undefined,
   salaryMin: job.salaryMin,
   salaryMax: job.salaryMax,
 });
+
+// Where the details came from: the server import, the bookmarklet, or a pasted page.
+type Outcome = (ImportResult & { via?: "bookmarklet" | "paste" }) | { ok: false; reason: "pasteUnknown"; job?: undefined };
 
 /**
  * "Import from a job link" box above the new-application form; a hit prefills the form.
@@ -28,8 +31,8 @@ export function NewApplication({ initialUrl = "", prefilled }: { initialUrl?: st
   const [url, setUrl] = useState(initialUrl);
   const [defaults, setDefaults] = useState<ApplicationDefaults>(() => (prefilled ? toDefaults(prefilled) : {}));
   const [version, setVersion] = useState(0);
-  const [result, setResult] = useState<ImportResult | null>(() =>
-    prefilled ? { ok: true, job: prefilled, complete: Boolean(prefilled.role && prefilled.company) } : null,
+  const [result, setResult] = useState<Outcome | null>(() =>
+    prefilled ? { ok: true, job: prefilled, complete: Boolean(prefilled.role && prefilled.company), via: "bookmarklet" } : null,
   );
   const [pending, startTransition] = useTransition();
   const started = useRef(false);
@@ -56,6 +59,19 @@ export function NewApplication({ initialUrl = "", prefilled }: { initialUrl?: st
     load(link);
   }
 
+  /** A whole job page pasted in (Ctrl+A, Ctrl+C): read it here, keeping any link already given. */
+  function readPage(text: string) {
+    const found = jobFromPastedText(text);
+    if (!found) {
+      setResult({ ok: false, reason: "pasteUnknown" });
+      return;
+    }
+    const link = result?.job?.jobUrl || (/^https?:\/\//i.test(url.trim()) ? url.trim() : "");
+    const job: ImportedJob = { ...found, jobUrl: link, source: found.source ?? result?.job?.source };
+    setResult({ ok: true, job, complete: Boolean(job.role && job.company), via: "paste" });
+    apply(job);
+  }
+
   useEffect(() => {
     if (started.current) return;
     started.current = true;
@@ -71,9 +87,11 @@ export function NewApplication({ initialUrl = "", prefilled }: { initialUrl?: st
     ? null
     : result.ok
       ? result.complete
-        ? prefilled && result.job === prefilled
+        ? result.via === "bookmarklet"
           ? copy.fromBookmarklet(source)
-          : copy.filled(source)
+          : result.via === "paste"
+            ? copy.fromPaste(source)
+            : copy.filled(source)
         : copy.partial
       : {
           invalidUrl: copy.invalidUrl,
@@ -81,7 +99,9 @@ export function NewApplication({ initialUrl = "", prefilled }: { initialUrl?: st
           unreachable: copy.unreachable,
           notHtml: copy.notHtml,
           denied: copy.denied(source),
-          noDetails: copy.noDetails(source),
+          // JobStreet pages can be pasted in whole, so point there instead of manual entry.
+          noDetails: source === "JobStreet" ? copy.denied(source) : copy.noDetails(source),
+          pasteUnknown: copy.pasteUnknown,
         }[result.reason];
   const tone = result?.ok ? "bg-accent-soft text-accent-ink" : result?.job ? "bg-status-interview-soft text-status-interview-ink" : "bg-danger-soft text-error";
 
@@ -100,14 +120,19 @@ export function NewApplication({ initialUrl = "", prefilled }: { initialUrl?: st
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="import-url"
-            type="url"
+            type="text"
             inputMode="url"
+            autoComplete="off"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onPaste={(e) => {
-              // Pasting into an empty box is the whole intent: import straight away.
               const pasted = e.clipboardData.getData("text").trim();
-              if (!url.trim() && /^https?:\/\//i.test(pasted)) {
+              // A copied page has many lines; a one-line box would squash them.
+              if (pasted.includes("\n")) {
+                e.preventDefault();
+                readPage(pasted);
+              } else if (!url.trim() && /^https?:\/\//i.test(pasted)) {
+                // Pasting a link into an empty box is the whole intent: import straight away.
                 e.preventDefault();
                 setUrl(pasted);
                 run(pasted);

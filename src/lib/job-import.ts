@@ -267,3 +267,47 @@ export function jobFromBookmarklet(data: BookmarkletData): ImportedJob | null {
   }
   return job;
 }
+
+// ---------- pasted page text
+
+const POSTED = /^(diposting|posted|dipasang)\b/i;
+const WORK_TYPE = /^(full ?time|part ?time|penuh waktu|paruh waktu|contract\/temp|kontrak(\/temporer)?|casual\/vacation|kasual\/liburan|internship|magang|freelance)$/i;
+const SALARY_LINE = /\b(rp|idr)\b|gaji|salary/i;
+const COMPANY_EXTRAS = /^(lihat semua lowongan( kerja)?|view all jobs|\d(?:[.,]\d)?|\d[\d.,]*\s*(ulasan|reviews?))$/i;
+
+/**
+ * Application fields from a whole job page the user copied (Ctrl+A, Ctrl+C) and pasted.
+ * Reads JobStreet's header block, which sits right above "Diposting … / Posted …":
+ * role, company, [rating], [view all jobs], location, category, work type, [salary].
+ * Null when the text doesn't look like that.
+ */
+export function jobFromPastedText(text: string): Omit<ImportedJob, "jobUrl"> | null {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .slice(0, 80);
+  const posted = lines.findIndex((line) => POSTED.test(line));
+  if (posted < 3) return null;
+
+  let i = posted - 1;
+  let salary: { salaryMin?: number; salaryMax?: number } = {};
+  if (SALARY_LINE.test(lines[i])) salary = parseSalaryText(lines[i--]);
+  if (WORK_TYPE.test(lines[i])) i--;
+  if (/\(.+\)$/.test(lines[i])) i--; // "Manajemen Brand (Pemasaran & Komunikasi)"
+  const location = lines[i--];
+  while (i >= 0 && COMPANY_EXTRAS.test(lines[i])) i--;
+  const company = lines[i--];
+  const role = lines[i];
+  if (!location || !company || !role) return null;
+
+  const head = lines.slice(0, Math.max(posted, 1)).join(" ");
+  const job: Omit<ImportedJob, "jobUrl"> = {
+    role: clean(role, MAX.role),
+    company: clean(company, MAX.company),
+    location: clean(location, MAX.location),
+    source: /jobstreet/i.test(head) ? sourceFor("https://www.jobstreet.co.id/") : undefined,
+    ...salary,
+  };
+  return job.role && job.company ? job : null;
+}
