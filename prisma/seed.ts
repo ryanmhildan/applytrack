@@ -16,6 +16,8 @@ async function main() {
       name: "Demo",
       email: "demo@applytrack.dev",
       passwordHash: await bcrypt.hash("demo1234", 10),
+      // Plus, so the demo shows every feature (full job board insights, CV stats).
+      plan: "PLUS",
     },
   });
 

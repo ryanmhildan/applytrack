@@ -27,7 +27,7 @@ Board Kanban, timeline aktivitas, dan dashboard insight dalam satu aplikasi web 
 
 ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamaran menjadi kartu di board Kanban, setiap perubahan tercatat otomatis di timeline, dan dashboard menunjukkan seberapa efektif proses melamarmu: berapa yang dibalas, berapa yang lanjut ke interview, dan mana yang perlu di-follow-up.
 
-> **Coba langsung.** Setelah `npm run setup`, masuk dengan akun demo `demo@applytrack.dev` / `demo1234`.
+> **Coba langsung.** Setelah `npm run setup`, masuk dengan akun demo `demo@applytrack.dev` / `demo1234`. Akun demo berpaket Plus dan sudah berisi 23 lamaran serta 2 versi CV, jadi semua fitur langsung terlihat.
 
 ## Tangkapan layar
 
@@ -39,6 +39,22 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
   <tr>
     <td align="center"><b>Board Kanban</b>: geser kartu antar status, lengkap dengan logo sumber lowongan.</td>
     <td align="center"><b>Detail lamaran</b>: gaji, jadwal interview, catatan, dan timeline otomatis.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/import.png" alt="Form lamaran baru yang terisi dari halaman JobStreet yang ditempel" /></td>
+    <td><img src="docs/screenshots/insights.png" alt="Response rate, interview rate, dan offer per job board" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Impor lowongan</b>: tempel link, atau salin-tempel halaman JobStreet, lalu form terisi sendiri.</td>
+    <td align="center"><b>Insight per job board</b>: sumber mana yang paling sering membalas.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/resumes.png" alt="Halaman CV dengan response rate per versi CV" /></td>
+    <td><img src="docs/screenshots/reminder-email.png" alt="Contoh email pengingat harian" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Versi CV</b>: simpan PDF tiap versi, pilih per lamaran, dan bandingkan response rate-nya.</td>
+    <td align="center"><b>Pengingat email harian</b>: interview hari ini dan besok, serta follow-up yang jatuh tempo.</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/landing.png" alt="Landing page ApplyTrack" /></td>
