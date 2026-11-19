@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { PLAN_SWITCH_ENABLED } from "@/lib/plans";
+import { emailConfigured } from "@/lib/mailer";
 import { getI18n } from "@/i18n/server";
+import { ReminderSettings } from "@/components/reminder-settings";
 import { DeleteAccountForm, PasswordForm, PlanPicker, PreferencesForm, SignOutEverywhereForm } from "@/components/account-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,10 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SettingsPage() {
   const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
   const s = t.settings;
-  const [{ passwordHash, googleId }, used] = await Promise.all([
+  const [{ passwordHash, googleId, emailReminders }, used] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: user.id },
-      select: { passwordHash: true, googleId: true },
+      select: { passwordHash: true, googleId: true, emailReminders: true },
     }),
     db.application.count({ where: { userId: user.id } }),
   ]);
@@ -34,6 +36,14 @@ export default async function SettingsPage() {
 
       <Section title={s.followUp} description={s.followUpHint}>
         <PreferencesForm followUpDays={user.followUpDays} />
+      </Section>
+
+      <Section title={t.reminders.title} description={t.reminders.hint}>
+        <ReminderSettings
+          email={user.email}
+          enabled={emailReminders}
+          logOnly={!emailConfigured() && process.env.NODE_ENV !== "production"}
+        />
       </Section>
 
       <Section

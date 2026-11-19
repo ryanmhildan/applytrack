@@ -81,6 +81,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 
 - **Dashboard:** total lamaran, *response rate*, *interview rate*, jumlah offer, grafik lamaran per minggu, dan distribusi pipeline.
 - **Interview mendatang** dan **pengingat follow-up** untuk lamaran *Applied* yang belum ada kabar (default 14 hari, bisa diatur per akun).
+- **Pengingat email harian** sekitar pukul 07.00 WIB: interview hari ini dan besok, serta lamaran yang baru jatuh tempo follow-up (lalu diulang seminggu sekali, bukan setiap hari). Email hanya dikirim kalau ada yang perlu diingatkan, dalam bahasa yang dipakai pengguna, dengan link berhenti langganan satu klik. Bisa dimatikan atau dites dari Pengaturan. Pengingat WhatsApp untuk Plus dan Pro menyusul.
 
 ### Akun dan keamanan
 
@@ -148,13 +149,27 @@ Buka [http://localhost:3000](http://localhost:3000).
 | `SHADOW_DATABASE_URL` | | Hanya untuk `prisma migrate dev` dengan `prisma dev`. |
 | `GOOGLE_CLIENT_ID` | | Client ID untuk login Google. |
 | `GOOGLE_CLIENT_SECRET` | | Client secret untuk login Google. |
-| `APP_URL` | | URL publik aplikasi saat berjalan di belakang reverse proxy. |
+| `APP_URL` | | URL publik aplikasi saat berjalan di belakang reverse proxy; juga dipakai untuk link di email. |
+| `RESEND_API_KEY` | | API key [Resend](https://resend.com) untuk mengirim pengingat email. Tanpa ini, email dicetak ke log server saat development. |
+| `EMAIL_FROM` | | Alamat pengirim di domain yang sudah diverifikasi di Resend. |
+| `CRON_SECRET` | | Rahasia untuk memanggil `/api/cron/reminders`. |
 
 Membuat `SESSION_SECRET` acak:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
+
+### Pengingat email (opsional)
+
+1. Buat akun di [Resend](https://resend.com), verifikasi domain pengirim, lalu isi `RESEND_API_KEY` dan `EMAIL_FROM`.
+2. Isi `CRON_SECRET` dengan string acak, lalu panggil route ini sekali sehari pukul 00.00 UTC (07.00 WIB). Di Vercel, `vercel.json` sudah menjadwalkannya; di server lain, pakai cron:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://applytrack.example.com/api/cron/reminders
+```
+
+Setiap pengguna ditandai untuk tanggal hari itu sebelum email dikirim, jadi pemanggilan ganda tidak mengirim dua kali.
 
 ### Login dengan Google (opsional)
 
@@ -202,7 +217,10 @@ src/
 │   ├── net.ts               # cek alamat privat/lokal
 │   ├── bookmarklet.ts       # kode bookmarklet Simpan ke ApplyTrack
 │   ├── return-to.ts         # tujuan aman setelah login (?next=)
-│   ├── token.ts             # tanda tangan dan verifikasi JWT sesi
+│   ├── token.ts             # JWT sesi dan link berhenti langganan
+│   ├── reminders.ts         # isi dan jadwal pengingat email (murni, mudah dites)
+│   ├── reminder-run.ts      # kirim pengingat harian dan email tes
+│   ├── mailer.ts            # kirim email lewat Resend
 │   ├── session.ts           # baca/tulis cookie sesi
 │   ├── rate-limit.ts        # aturan pembatasan login (murni, mudah dites)
 │   ├── login-throttle.ts    # penyimpanan penghitung login gagal di database
@@ -250,5 +268,5 @@ Setiap push ke `main` dan setiap pull request menjalankan lint, typecheck, test,
 
 - [ ] Lupa password dan verifikasi email
 - [ ] Test end-to-end dengan Playwright untuk alur login → board → detail
-- [ ] Pengingat interview lewat email
+- [ ] Pengingat lewat WhatsApp (Plus dan Pro)
 - [ ] Pembayaran untuk paket Plus dan Pro

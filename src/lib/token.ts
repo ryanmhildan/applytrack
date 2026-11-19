@@ -43,3 +43,26 @@ export async function decryptSession(
     return null;
   }
 }
+
+// "Turn off reminders" links in reminder emails. They don't expire, so a link in
+// an old email still works; the purpose claim keeps them from being used as sessions.
+const UNSUBSCRIBE = "unsubscribe-reminders";
+
+export async function signUnsubscribeToken(userId: string, secret?: string) {
+  return new SignJWT({ purpose: UNSUBSCRIBE })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId)
+    .setIssuedAt()
+    .sign(getKey(secret));
+}
+
+/** The user id the link was made for, or null. */
+export async function verifyUnsubscribeToken(token: string | undefined, secret?: string): Promise<string | null> {
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, getKey(secret), { algorithms: ["HS256"] });
+    return payload.purpose === UNSUBSCRIBE && typeof payload.sub === "string" ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}

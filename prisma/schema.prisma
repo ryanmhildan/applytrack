@@ -35,6 +35,14 @@ model User {
   googleId     String?       @unique
   // Settings: days without news before an APPLIED card needs a follow-up.
   followUpDays Int           @default(14)
+  // Daily reminder email (interviews today/tomorrow, follow-ups that just came due).
+  emailReminders Boolean     @default(true)
+  // Language of the reminder email: the one in use when reminder settings were last saved.
+  reminderLocale String      @default("en")
+  // Asia/Jakarta date ("2026-11-19") of the last daily reminder run for this user, so a day is never sent twice.
+  reminderSentOn String?
+  // Last "send me a test" email, to keep that button from being used to spam.
+  reminderTestAt DateTime?
   plan         Plan          @default(FREE)
   // Bumped to sign out every device (and on password change); session tokens carry the version they were issued with.
   sessionVersion Int         @default(0)
