@@ -15,6 +15,13 @@ function refresh(id?: string) {
   if (id) revalidatePath(`/applications/${id}`);
 }
 
+/** The CV id if it is one of this user's CVs, else null (a forged id is dropped, not trusted). */
+async function ownResumeId(userId: string, resumeId: string | undefined) {
+  if (!resumeId) return null;
+  const resume = await db.resume.findFirst({ where: { id: resumeId, userId }, select: { id: true } });
+  return resume?.id ?? null;
+}
+
 /** Throws unless the application exists and belongs to the current user. */
 async function assertOwned(id: string) {
   const user = await requireUser();
@@ -50,6 +57,7 @@ export async function createApplication(_: FormState, formData: FormData): Promi
   const app = await db.application.create({
     data: {
       ...data,
+      resumeId: await ownResumeId(user.id, data.resumeId),
       appliedAt,
       userId: user.id,
       position: (last?.position ?? -1) + 1,
@@ -70,7 +78,7 @@ export async function updateApplication(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const [current, { t, ApplicationSchema }] = await Promise.all([assertOwned(id), getSchemas()]);
+  const [current, user, { t, ApplicationSchema }] = await Promise.all([assertOwned(id), requireUser(), getSchemas()]);
   const parsed = ApplicationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
 
@@ -90,6 +98,7 @@ export async function updateApplication(
       jobUrl: data.jobUrl ?? null,
       salaryMin: data.salaryMin ?? null,
       salaryMax: data.salaryMax ?? null,
+      resumeId: await ownResumeId(user.id, data.resumeId),
       appliedAt:
         data.appliedAt ?? current.appliedAt ?? (data.status !== "WISHLIST" ? new Date() : null),
     },

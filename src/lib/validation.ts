@@ -68,6 +68,8 @@ export function createSchemas(t: Dictionary = en) {
       salaryMax: optionalMoney,
       status: z.enum(STATUSES).default("WISHLIST"),
       appliedAt: z.preprocess(blankToUndefined, z.coerce.date({ error: v.date }).optional()),
+      // Checked against the user's own CVs in the action.
+      resumeId: z.preprocess(blankToUndefined, z.string().max(40).optional()),
     })
     .refine((x) => x.salaryMin == null || x.salaryMax == null || x.salaryMax >= x.salaryMin, {
       path: ["salaryMax"],

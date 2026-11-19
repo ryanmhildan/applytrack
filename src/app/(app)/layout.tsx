@@ -20,6 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <nav aria-label={t.nav.main} className="order-last flex w-full gap-1 text-sm sm:order-none sm:w-auto">
             <NavLink href="/dashboard">{t.nav.dashboard}</NavLink>
             <NavLink href="/board">{t.nav.board}</NavLink>
+            <NavLink href="/resumes">{t.nav.resumes}</NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-2 text-sm sm:gap-3">
             {/* On phones these live inside the account menu to save room. */}

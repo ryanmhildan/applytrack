@@ -35,7 +35,7 @@ export async function getOwnedApplication(id: string) {
   const user = await requireUser();
   const app = await db.application.findFirst({
     where: { id, userId: user.id },
-    include: { activities: { orderBy: { createdAt: "desc" } } },
+    include: { activities: { orderBy: { createdAt: "desc" } }, resume: { select: { id: true, name: true } } },
   });
   return app;
 }

@@ -7,6 +7,7 @@ import { STATUSES, STATUS_META, formatSalary } from "@/lib/domain";
 import { ApplicationForm } from "@/components/application-form";
 import { DeleteButton, InterviewForm, NoteForm } from "@/components/activity-forms";
 import { getI18n } from "@/i18n/server";
+import { db } from "@/lib/db";
 
 export async function generateMetadata({ params }: PageProps<"/applications/[id]">): Promise<Metadata> {
   const [app, { t }] = await Promise.all([params.then((p) => getOwnedApplication(p.id)), getI18n()]);
@@ -24,6 +25,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
   const { id } = await params;
   const [app, { t, intl }] = await Promise.all([getOwnedApplication(id), getI18n()]);
   if (!app) notFound();
+  const resumes = await db.resume.findMany({ where: { userId: app.userId }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } });
   const fmt = new Intl.DateTimeFormat(intl, { dateStyle: "medium", timeStyle: "short" });
 
   const salary = formatSalary(app.salaryMin, app.salaryMax);
@@ -46,11 +48,18 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
             {app.location && ` · ${app.location}`}
             {salary && ` · ${salary}`}
           </p>
-          {app.jobUrl && (
-            <a href={app.jobUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-link underline underline-offset-4 hover:no-underline">
-              {t.application.viewPosting}
-            </a>
-          )}
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {app.jobUrl && (
+              <a href={app.jobUrl} target="_blank" rel="noreferrer" className="text-link underline underline-offset-4 hover:no-underline">
+                {t.application.viewPosting}
+              </a>
+            )}
+            {app.resume && (
+              <a href={`/resumes/${app.resume.id}/file`} className="text-link underline underline-offset-4 hover:no-underline">
+                {t.application.resumeSent(app.resume.name)} ↓
+              </a>
+            )}
+          </div>
         </div>
         <DeleteButton id={app.id} />
       </div>
@@ -61,6 +70,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
           <ApplicationForm
             version={app.updatedAt.toISOString()}
             action={updateApplication.bind(null, app.id)}
+            resumes={resumes}
             submitLabel={t.application.saveChanges}
             defaults={{
               ...app,

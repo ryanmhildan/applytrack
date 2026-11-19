@@ -5,7 +5,7 @@ import { createApplication } from "@/actions/applications";
 import { importJobFromUrl, type ImportResult } from "@/actions/job-import";
 import { jobFromPastedText, type ImportedJob } from "@/lib/job-import";
 import { useI18n } from "@/i18n/client";
-import { ApplicationForm, type ApplicationDefaults } from "./application-form";
+import { ApplicationForm, type ApplicationDefaults, type ResumeOption } from "./application-form";
 import { BookmarkletInstall } from "./bookmarklet-install";
 
 const toDefaults = (job: ImportedJob): ApplicationDefaults => ({
@@ -25,7 +25,7 @@ type Outcome = (ImportResult & { via?: "bookmarklet" | "paste" }) | { ok: false;
  * "Import from a job link" box above the new-application form; a hit prefills the form.
  * `prefilled` comes from the bookmarklet, which read the page in the user's own browser.
  */
-export function NewApplication({ initialUrl = "", prefilled }: { initialUrl?: string; prefilled?: ImportedJob }) {
+export function NewApplication({ initialUrl = "", prefilled, resumes }: { initialUrl?: string; prefilled?: ImportedJob; resumes: ResumeOption[] }) {
   const { t } = useI18n();
   const copy = t.application.import;
   const [url, setUrl] = useState(initialUrl);
@@ -156,7 +156,7 @@ export function NewApplication({ initialUrl = "", prefilled }: { initialUrl?: st
       </form>
 
       <div className="p-4 sm:p-6">
-        <ApplicationForm action={createApplication} defaults={defaults} version={String(version)} submitLabel={t.application.saveNew} />
+        <ApplicationForm action={createApplication} resumes={resumes} defaults={defaults} version={String(version)} submitLabel={t.application.saveNew} />
       </div>
     </div>
   );

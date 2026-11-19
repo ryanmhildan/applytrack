@@ -72,6 +72,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Impor dari link lowongan.** Tempel link LinkedIn, Glints, Kalibrr, atau job board lain, lalu perusahaan, posisi, lokasi, dan gaji terisi otomatis dari data terstruktur halamannya (`JobPosting` schema.org), dengan judul halaman sebagai cadangan. Permintaan ke URL pengguna dilindungi dari SSRF: hanya alamat publik yang boleh diakses, termasuk setelah redirect dan saat koneksi dibuat.
 - **Salin-tempel halaman JobStreet.** JobStreet tidak bisa dibaca dari link, jadi pengguna cukup menekan Ctrl+A lalu Ctrl+C di halaman lowongannya dan menempelkannya di kotak impor. Posisi, perusahaan, lokasi, dan gaji dibaca dari teks itu langsung di browser.
 - **Bookmarklet "Simpan ke ApplyTrack"** (opsional) untuk situs yang memblokir impor dari server, seperti JobStreet. Bookmarklet membaca halaman lowongan yang sedang dibuka di browser pengguna, lalu membuka form lamaran baru yang sudah terisi. Bila pengguna belum login, mereka kembali ke form itu setelah login (`?next=` yang dibatasi ke path di situs sendiri).
+- **Versi CV per lamaran.** Unggah CV dalam PDF (maks. 2 MB) di halaman *CV*, lalu pilih CV yang dikirim di setiap lamaran. CV itu bisa diunduh lagi dari halaman detail lamaran. Hanya file berawalan tanda tangan `%PDF-` yang diterima, dan unduhan dikirim sebagai lampiran dengan CSP `sandbox` supaya file tidak pernah dirender di domain aplikasi. Free menyimpan 2 CV, Plus 10, Pro tanpa batas; response rate dan interview rate per CV untuk Plus dan Pro.
 - **Logo sumber lowongan.** Link dari LinkedIn, JobStreet, Glints, Indeed, dan 11 job board lain dikenali, lalu logonya ditampilkan di kartu.
 - **Detail lamaran:** gaji dalam rupiah, link lowongan, catatan, dan jadwal interview. Status otomatis pindah ke *Interview* saat interview dijadwalkan.
 - **Timeline aktivitas.** Lamaran dibuat, status berubah, catatan ditambah, interview dijadwalkan: semuanya tercatat.
@@ -213,6 +214,7 @@ src/
 │   ├── validation.ts        # schema Zod untuk semua input
 │   ├── plans.ts             # paket akun dan batasnya
 │   ├── source-insights.ts   # statistik per job board (murni, mudah dites)
+│   ├── resumes.ts           # validasi PDF, nama unduhan, statistik per CV
 │   ├── job-sources.ts       # pengenalan job board dari URL lowongan
 │   ├── job-import.ts        # baca detail lowongan dari HTML (JSON-LD, og:title)
 │   ├── job-fetch.ts         # ambil halaman lowongan dengan aman (anti-SSRF, retry)

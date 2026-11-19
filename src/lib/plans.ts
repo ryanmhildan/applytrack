@@ -10,6 +10,8 @@ export type PlanInfo = {
   price: number;
   /** Maximum applications an account can hold; null = unlimited. */
   maxApplications: number | null;
+  /** Maximum CV versions an account can keep; null = unlimited. */
+  maxResumes: number | null;
 };
 // Taglines and perks are UI text: see `plans.info` in src/i18n/dictionaries.
 
@@ -18,16 +20,19 @@ export const PLAN_INFO: Record<PlanId, PlanInfo> = {
     label: "Free",
     price: 0,
     maxApplications: 30,
+    maxResumes: 2,
   },
   PLUS: {
     label: "Plus",
     price: 29_000,
     maxApplications: 200,
+    maxResumes: 10,
   },
   PRO: {
     label: "Pro",
     price: 59_000,
     maxApplications: null,
+    maxResumes: null,
   },
 };
 
@@ -38,6 +43,12 @@ export function isPlan(value: unknown): value is PlanId {
 /** True while the account may add another application. */
 export function canAddApplication(plan: PlanId, currentCount: number) {
   const max = PLAN_INFO[plan].maxApplications;
+  return max === null || currentCount < max;
+}
+
+/** True while the account may upload another CV version. */
+export function canAddResume(plan: PlanId, currentCount: number) {
+  const max = PLAN_INFO[plan].maxResumes;
   return max === null || currentCount < max;
 }
 

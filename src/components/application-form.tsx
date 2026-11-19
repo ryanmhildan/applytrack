@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { STATUSES, STATUS_META, type Status } from "@/lib/domain";
 import type { FormState } from "@/lib/validation";
 import { useI18n } from "@/i18n/client";
@@ -15,7 +16,10 @@ export type ApplicationDefaults = {
   salaryMax?: number | null;
   status?: Status;
   appliedAt?: string | null; // yyyy-mm-dd
+  resumeId?: string | null;
 };
+
+export type ResumeOption = { id: string; name: string };
 
 type Action = (state: FormState, formData: FormData) => Promise<FormState>;
 
@@ -24,8 +28,11 @@ export function ApplicationForm({
   defaults = {},
   submitLabel,
   version = "",
+  resumes = [],
 }: {
   action: Action;
+  /** The user's CVs, for the "CV sent" picker. */
+  resumes?: ResumeOption[];
   defaults?: ApplicationDefaults;
   submitLabel: string;
   /** Changes when the record changes on the server (e.g. updatedAt). */
@@ -93,6 +100,26 @@ export function ApplicationForm({
           <label htmlFor="appliedAt" className="label">{f.appliedAt}</label>
           <input id="appliedAt" name="appliedAt" type="date" className="input" defaultValue={val("appliedAt")} />
           {err("appliedAt")}
+        </div>
+        <div className="sm:col-span-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="resumeId" className="label">{f.resume}</label>
+            <Link href="/resumes" className="text-xs font-medium text-accent-ink hover:underline">
+              {f.resumeManage}
+            </Link>
+          </div>
+          {resumes.length ? (
+            <select id="resumeId" name="resumeId" className="input" defaultValue={val("resumeId") || ""}>
+              <option value="">{f.resumeNone}</option>
+              {resumes.map((r) => (
+                <option key={r.id} value={r.id}>{r.name}</option>
+              ))}
+            </select>
+          ) : (
+            <Link href="/resumes" className="input flex items-center text-ink-muted hover:text-ink-strong">
+              {f.resumeEmpty}
+            </Link>
+          )}
         </div>
       </div>
 
