@@ -159,21 +159,24 @@ function Sources({ l }: { l: L }) {
       <div className="mt-12">
         <LogoWall label={s.listLabel} />
       </div>
-      {/* Everything ends up on one board */}
-      <div className="mx-auto mt-10 flex max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] flex-wrap items-center justify-center gap-3 px-4 text-sm sm:px-6 lg:px-8">
-        <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-ink-secondary shadow-soft">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-accent" aria-hidden>
-            <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20" />
-          </svg>
-          {s.website}
-        </span>
-        <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-ink-secondary shadow-soft">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-accent" aria-hidden>
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-          {s.referral}
-        </span>
-        <span aria-hidden className="flex items-center gap-1 text-ink-faint">
+      {/* Everything ends up on one board: a column on phones, one row from sm up. */}
+      <div className="mx-auto mt-10 flex max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] flex-col items-center gap-3 px-4 text-sm sm:flex-row sm:justify-center sm:px-6 lg:px-8">
+        <div className="flex flex-wrap justify-center gap-3">
+          <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-ink-secondary shadow-soft">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-accent" aria-hidden>
+              <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20" />
+            </svg>
+            {s.website}
+          </span>
+          <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-ink-secondary shadow-soft">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-accent" aria-hidden>
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            {s.referral}
+          </span>
+        </div>
+        {/* Points down to the board on phones, right on wider screens. */}
+        <span aria-hidden className="flex rotate-90 items-center gap-1 py-3 text-ink-faint sm:rotate-0 sm:py-0">
           <span className="h-px w-8 bg-linear-to-r from-transparent to-line-strong" />
           <Icon name="arrowRight" className="size-4" />
         </span>

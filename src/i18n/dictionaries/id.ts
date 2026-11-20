@@ -13,6 +13,7 @@ const id: Dictionary = {
     notFound: "Tidak ditemukan",
     profile: "Profil",
     settings: "Pengaturan",
+    plans: "Paket",
     login: "Masuk",
     signup: "Daftar",
   },
@@ -26,6 +27,7 @@ const id: Dictionary = {
 
   prefs: {
     theme: "Ganti mode gelap",
+    darkMode: "Mode gelap",
     language: "Bahasa",
     languageNames: { en: "English", id: "Bahasa Indonesia" },
   },
@@ -41,6 +43,7 @@ const id: Dictionary = {
     accountMenuLabel: "Menu akun",
     profile: "Profil",
     settings: "Pengaturan",
+    plans: "Paket",
     logout: "Keluar",
   },
 
@@ -563,7 +566,7 @@ const id: Dictionary = {
     },
   },
   settings: {
-    subtitle: "Atur paket, pengingat, keamanan, dan akunmu.",
+    subtitle: "Atur pengingat, keamanan, dan akunmu.",
     plan: "Paket akun",
     planHint: "Paket menentukan berapa banyak lamaran yang bisa kamu simpan.",
     followUp: "Pengingat follow-up",

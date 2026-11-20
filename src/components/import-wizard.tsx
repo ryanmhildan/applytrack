@@ -194,7 +194,7 @@ export function ImportWizard({
           {decision!.overLimit > 0 && (
             <li className="text-danger">
               {copy.overLimit(decision!.overLimit, plan.label, plan.max ?? 0)}{" "}
-              <Link href="/settings" className="font-medium underline underline-offset-2">{copy.upgrade}</Link>
+              <Link href="/plans" className="font-medium underline underline-offset-2">{copy.upgrade}</Link>
             </li>
           )}
         </ul>

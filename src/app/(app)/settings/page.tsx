@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
-import { PLAN_SWITCH_ENABLED } from "@/lib/plans";
 import { emailConfigured } from "@/lib/mailer";
 import { getI18n } from "@/i18n/server";
 import { ReminderSettings } from "@/components/reminder-settings";
 import { TimeZoneForm } from "@/components/time-zone";
 import { isDemoAccount } from "@/lib/demo";
 import { zoneOf, zoneOptions } from "@/lib/time-zone";
-import { DeleteAccountForm, PasswordForm, PlanPicker, PreferencesForm, SignOutEverywhereForm } from "@/components/account-forms";
+import { DeleteAccountForm, PasswordForm, PreferencesForm, SignOutEverywhereForm } from "@/components/account-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.meta.settings };
@@ -17,13 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SettingsPage() {
   const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
   const s = t.settings;
-  const [{ passwordHash, googleId, emailReminders }, used] = await Promise.all([
-    db.user.findUniqueOrThrow({
-      where: { id: user.id },
-      select: { passwordHash: true, googleId: true, emailReminders: true },
-    }),
-    db.application.count({ where: { userId: user.id } }),
-  ]);
+  const { passwordHash, googleId, emailReminders } = await db.user.findUniqueOrThrow({
+    where: { id: user.id },
+    select: { passwordHash: true, googleId: true, emailReminders: true },
+  });
   const hasPassword = Boolean(passwordHash);
 
   return (
@@ -32,10 +28,6 @@ export default async function SettingsPage() {
         <h1 className="page-title">{t.meta.settings}</h1>
         <p className="page-subtitle">{s.subtitle}</p>
       </div>
-
-      <Section title={s.plan} description={s.planHint}>
-        <PlanPicker current={user.plan} used={used} canSwitch={PLAN_SWITCH_ENABLED} />
-      </Section>
 
       <Section title={s.followUp} description={s.followUpHint}>
         <PreferencesForm followUpDays={user.followUpDays} />

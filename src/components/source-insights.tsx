@@ -100,7 +100,7 @@ export function SourceInsights({ rows, highlight, plan, copy, style }: { rows: S
           </div>
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface/70 p-4 text-center backdrop-blur-[1px]">
             <p className="max-w-sm text-sm text-ink-secondary">{copy.locked}</p>
-            <Link href="/settings" className="btn-primary px-4 py-1.5 text-sm">
+            <Link href="/plans" className="btn-primary px-4 py-1.5 text-sm">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden>
                 <path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" />
               </svg>

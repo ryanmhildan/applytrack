@@ -13,6 +13,7 @@ const en = {
     notFound: "Not found",
     profile: "Profile",
     settings: "Settings",
+    plans: "Plan",
     login: "Sign in",
     signup: "Sign up",
   },
@@ -26,6 +27,7 @@ const en = {
 
   prefs: {
     theme: "Toggle dark mode",
+    darkMode: "Dark mode",
     language: "Language",
     languageNames: { en: "English", id: "Bahasa Indonesia" },
   },
@@ -41,6 +43,7 @@ const en = {
     accountMenuLabel: "Account menu",
     profile: "Profile",
     settings: "Settings",
+    plans: "Plan",
     logout: "Sign out",
   },
 
@@ -565,7 +568,7 @@ const en = {
     },
   },
   settings: {
-    subtitle: "Manage your plan, reminders, security and account.",
+    subtitle: "Manage reminders, security and your account.",
     plan: "Plan",
     planHint: "Your plan sets how many applications you can keep.",
     followUp: "Follow-up reminder",

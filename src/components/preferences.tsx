@@ -10,17 +10,33 @@ function savePreference(name: string, value: string) {
 }
 
 /** Sun/moon button. The icon follows <html data-theme> through the `dark:` variant, so it never mismatches on hydration. */
+function toggleTheme() {
+  const root = document.documentElement;
+  const next = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = next;
+  savePreference(THEME_COOKIE, next);
+}
+
+/** On/off switch for a labelled "Dark mode" row; like the button, it is drawn from <html data-theme>. */
+export function ThemeSwitch({ label }: { label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={label}
+      className="relative inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-line-strong transition-colors dark:bg-accent"
+    >
+      <span aria-hidden className="ml-0.5 size-5 rounded-full bg-surface shadow-soft transition-transform dark:translate-x-4" />
+    </button>
+  );
+}
+
 export function ThemeToggle() {
   const { t } = useI18n();
   return (
     <button
       type="button"
-      onClick={() => {
-        const root = document.documentElement;
-        const next = root.dataset.theme === "dark" ? "light" : "dark";
-        root.dataset.theme = next;
-        savePreference(THEME_COOKIE, next);
-      }}
+      onClick={toggleTheme}
       aria-label={t.prefs.theme}
       title={t.prefs.theme}
       className="inline-flex size-9 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong"

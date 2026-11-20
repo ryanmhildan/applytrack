@@ -7,10 +7,11 @@ import { logout } from "@/actions/auth";
 import type { PlanId } from "@/lib/plans";
 import { useI18n } from "@/i18n/client";
 import { Avatar, PlanBadge } from "./avatar";
-import { Preferences } from "./preferences";
+import { LanguageSwitch, ThemeSwitch } from "./preferences";
 
 const ITEMS = [
   { href: "/profile", key: "profile", icon: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10" },
+  { href: "/plans", key: "plans", icon: "M2 9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 11h20M6 16h4" },
   {
     href: "/settings",
     key: "settings",
@@ -120,9 +121,23 @@ export function UserMenu({
               {t.nav[item.key]}
             </Link>
           ))}
-          {/* Phones: language and theme are not in the header. */}
-          <div className="flex justify-end px-2.5 py-1.5 sm:hidden">
-            <Preferences />
+          {/* Phones: language and theme are not in the header, so they get labelled rows here. */}
+          <div className="sm:hidden">
+            <div className="my-1 h-px bg-line" />
+            <div className="flex items-center justify-between gap-3 py-1 pl-2.5 pr-1">
+              <span className="flex items-center gap-2.5 text-sm text-ink">
+                <MenuIcon d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20" />
+                {t.prefs.language}
+              </span>
+              <LanguageSwitch />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2 pl-2.5 pr-1.5">
+              <span className="flex items-center gap-2.5 text-sm text-ink">
+                <MenuIcon d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+                {t.prefs.darkMode}
+              </span>
+              <ThemeSwitch label={t.prefs.theme} />
+            </div>
           </div>
           <div className="my-1 h-px bg-line" />
           <form action={logout}>
