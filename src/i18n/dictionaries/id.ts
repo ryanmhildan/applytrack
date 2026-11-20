@@ -169,7 +169,8 @@ const id: Dictionary = {
     },
     preview: {
       label: "ApplyTrack · Board",
-      kpis: ["Total lamaran", "Response rate", "Interview rate"],
+      subtitle: "Geser kartu ke kolom lain saat ada kemajuan.",
+      search: "Cari perusahaan, posisi, lokasi…",
       interviewTomorrow: "Interview besok, 10.00",
       followUp: "Perlu follow-up · 17 hari",
     },

@@ -169,7 +169,8 @@ const en = {
     },
     preview: {
       label: "ApplyTrack · Board",
-      kpis: ["Applications", "Response rate", "Interview rate"],
+      subtitle: "Move a card to another column when things progress.",
+      search: "Search company, role, location…",
       interviewTomorrow: "Interview tomorrow, 10:00",
       followUp: "Needs follow-up · 17 days",
     },

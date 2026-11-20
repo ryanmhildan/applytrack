@@ -1,25 +1,50 @@
 import { STATUSES, STATUS_META, type Status } from "@/lib/domain";
+import { detectJobSource } from "@/lib/job-sources";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { Icon } from "./icons";
 import { StatusIcon } from "../status-icon";
+import { SourceLogo } from "../source-logo";
 
-// Sample cards for the hero illustration (fictional companies).
-const SAMPLE: Record<Status, { company: string; role: string }[]> = {
-  WISHLIST: [
-    { company: "Gotong Royong", role: "Software Engineer" },
-    { company: "Tambak Pintar", role: "Platform Engineer" },
-  ],
-  APPLIED: [
-    { company: "Jelajah Travel", role: "Frontend Engineer" },
-    { company: "Bayarin", role: "Full-stack Engineer" },
-    { company: "Belajar.id", role: "Mobile Engineer" },
-  ],
-  INTERVIEW: [
-    { company: "Nusantara Commerce", role: "Backend Engineer" },
-    { company: "Kantorku", role: "Backend Engineer" },
-  ],
-  OFFER: [{ company: "Ojekin", role: "Software Engineer" }],
-  REJECTED: [{ company: "Lapak Kita", role: "Software Engineer" }],
+type SampleCard = { company: string; role: string; location: string; source: string };
+
+// The demo account's board in miniature (fictional companies), same columns,
+// cards and source logos as the real one. Counts match the demo data.
+const SAMPLE: Record<Status, { count: number; cards: SampleCard[] }> = {
+  WISHLIST: {
+    count: 3,
+    cards: [
+      { company: "Gotong Royong", role: "Software Engineer", location: "Remote", source: "Website" },
+      { company: "Tambak Pintar", role: "Platform Engineer", location: "Bandung", source: "Kalibrr" },
+      { company: "Panen Raya", role: "Junior Web Developer", location: "Malang · Remote", source: "KitaLulus" },
+    ],
+  },
+  APPLIED: {
+    count: 10,
+    cards: [
+      { company: "Jelajah Travel", role: "Frontend Engineer", location: "Tangerang", source: "Website" },
+      { company: "Bayarin", role: "Full-stack Engineer", location: "Remote", source: "Glints" },
+      { company: "Belajar.id", role: "Mobile Engineer", location: "Jakarta", source: "JobStreet" },
+    ],
+  },
+  INTERVIEW: {
+    count: 5,
+    cards: [
+      { company: "Nusantara Commerce", role: "Backend Engineer", location: "Jakarta", source: "LinkedIn" },
+      { company: "Kantorku", role: "Backend Engineer (Go)", location: "Yogyakarta · Hybrid", source: "LinkedIn" },
+      { company: "Kopi Kenangan Rasa", role: "DevOps Engineer", location: "Jakarta", source: "Dealls" },
+    ],
+  },
+  OFFER: {
+    count: 1,
+    cards: [{ company: "Ojekin", role: "Software Engineer", location: "Jakarta · Hybrid", source: "Referral" }],
+  },
+  REJECTED: {
+    count: 4,
+    cards: [
+      { company: "Lapak Kita", role: "Software Engineer", location: "Jakarta", source: "LinkedIn" },
+      { company: "Sawit Digital", role: "Full-stack Developer", location: "Medan · Remote", source: "Glints" },
+    ],
+  },
 };
 
 /** Decorative product screenshot made of markup. Hidden from assistive tech. */
@@ -29,7 +54,7 @@ export function ProductPreview({ copy }: { copy: Dictionary["landing"]["preview"
       {/* Glow behind the window */}
       <div className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-accent/20 via-status-interview/10 to-status-applied/15 blur-2xl" />
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-lift">
+      <div className="overflow-hidden rounded-2xl border border-line bg-page shadow-lift">
         {/* Window chrome */}
         <div className="flex items-center gap-2 border-b border-line bg-surface-muted/70 px-4 py-2.5">
           <span className="size-2.5 rounded-full bg-status-rejected/70" />
@@ -38,37 +63,60 @@ export function ProductPreview({ copy }: { copy: Dictionary["landing"]["preview"
           <span className="mx-auto rounded-md bg-surface px-3 py-0.5 text-[10px] text-ink-muted">{copy.label}</span>
         </div>
 
-        <div className="space-y-3 p-3 sm:p-4">
-          {/* KPI row */}
-          <div className="grid grid-cols-3 gap-2">
-            {["11", "56%", "33%"].map((value, i) => [copy.kpis[i], value]).map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-line bg-surface p-2.5">
-                <p className="text-[10px] text-ink-muted">{label}</p>
-                <p className="text-lg font-semibold tabular-nums text-ink-strong">{value}</p>
-              </div>
-            ))}
-          </div>
+        {/* App header, as on the signed-in pages */}
+        <div className="flex items-center gap-3 border-b border-line px-3 py-2 sm:px-4">
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-strong">
+            <span className="size-1.5 rounded-full bg-accent" />
+            ApplyTrack
+          </span>
+          <span className="flex items-center gap-0.5 text-[10px] text-ink-secondary">
+            <span className="rounded-md px-1.5 py-0.5">Dashboard</span>
+            <span className="rounded-md bg-accent-soft px-1.5 py-0.5 font-medium text-accent-ink">Board</span>
+            <span className="rounded-md px-1.5 py-0.5">CV</span>
+          </span>
+          <span className="ml-auto rounded-md bg-accent px-2 py-0.5 text-[10px] font-medium text-on-ink">+</span>
+        </div>
 
-          {/* Board */}
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <div className="space-y-2.5 p-3 sm:p-4">
+          <div>
+            <p className="text-sm font-semibold text-ink-strong">Board</p>
+            <p className="text-[10px] text-ink-muted">{copy.subtitle}</p>
+          </div>
+          <p className="w-1/2 truncate rounded-lg border border-line bg-surface px-2 py-1 text-[10px] text-ink-muted">{copy.search}</p>
+
+          {/* Board: fades out at the bottom, as if it scrolled on */}
+          <div className="grid grid-cols-3 gap-2 [mask-image:linear-gradient(to_bottom,black_80%,transparent)] sm:grid-cols-5">
             {STATUSES.map((s, i) => (
-              <div key={s} className={`rounded-xl bg-surface-muted p-1.5 ${i > 2 ? "hidden sm:block" : ""}`}>
-                <div className="mb-1.5 flex items-center gap-1 px-1 text-[10px] font-medium text-ink-strong">
-                  <StatusIcon status={s} className="size-3.5 rounded" />
-                  {STATUS_META[s].label}
+              <div key={s} className={`h-56 rounded-xl border border-line/60 bg-surface-muted/80 p-1.5 ${i > 2 ? "hidden sm:block" : ""}`}>
+                <div className="mb-1.5 flex items-center gap-1 px-0.5 text-[10px] font-semibold text-ink-strong">
+                  <StatusIcon status={s} className="size-3.5 shrink-0 rounded" />
+                  <span className="truncate">{STATUS_META[s].label}</span>
+                  <span className="ml-auto hidden rounded-full bg-surface px-1.5 text-[9px] font-normal tabular-nums text-ink-muted xl:inline">{SAMPLE[s].count}</span>
                 </div>
                 <div className="space-y-1.5">
-                  {SAMPLE[s].map((c, j) => (
-                    <div
-                      key={c.company}
-                      className={`rounded-lg border bg-surface p-1.5 shadow-soft ${
-                        s === "INTERVIEW" && j === 0 ? "border-accent/50 ring-2 ring-accent/15" : "border-line"
-                      }`}
-                    >
-                      <p className="truncate text-[10px] font-medium text-ink-strong">{c.company}</p>
-                      <p className="truncate text-[9px] text-ink-muted">{c.role}</p>
-                    </div>
-                  ))}
+                  {SAMPLE[s].cards.map((c, j) => {
+                    const source = detectJobSource(c.source);
+                    return (
+                      <div
+                        key={c.company}
+                        className={`rounded-lg border bg-surface p-1.5 shadow-soft ${
+                          s === "INTERVIEW" && j === 0 ? "border-accent/50 ring-2 ring-accent/15" : "border-line"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-1">
+                          <p className="min-w-0 text-[10px] font-medium leading-snug text-ink-strong">{c.company}</p>
+                          {/* The board's 24px logo, shrunk to the preview's scale. */}
+                          {source && (
+                            <span className="-mr-0.5 -mt-0.5 shrink-0 [&>span]:size-4 [&>span]:rounded [&>span]:text-[8px] [&_img]:size-3 [&_svg]:size-2.5">
+                              <SourceLogo source={source} />
+                            </span>
+                          )}
+                        </div>
+                        <p className="truncate text-[9px] text-ink-secondary">{c.role}</p>
+                        <p className="truncate text-[8px] text-ink-muted">{c.location}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ))}

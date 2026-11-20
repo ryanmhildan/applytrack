@@ -73,7 +73,7 @@ function Logo() {
 function SiteHeader({ l }: { l: L }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line/60 bg-page/75 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-8 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] items-center gap-8 px-4 sm:px-6 lg:px-8">
         <Logo />
         <nav aria-label={l.pageNav} className="hidden gap-1 text-sm md:flex">
           {navItems(l).map((n) => (
@@ -98,13 +98,13 @@ function Hero({ l }: { l: L }) {
   return (
     <section className="relative">
       <CursorField />
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:pb-28 lg:pt-20">
+      <div className="mx-auto grid w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] items-center gap-14 px-4 pb-20 pt-14 sm:px-6 lg:px-8 lg:grid-cols-[1fr_1.1fr] lg:pb-28 lg:pt-20">
         <div className="animate-rise">
           <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-soft px-3 py-1 text-xs font-medium text-accent-ink">
             <Icon name="sparkle" className="size-3.5" />
             {l.hero.badge}
           </span>
-          <h1 className="mt-6 text-4xl font-semibold leading-[1.1] tracking-tight text-ink-strong sm:text-5xl lg:text-[3.5rem]">
+          <h1 className="mt-6 text-4xl font-semibold leading-[1.1] tracking-tight text-ink-strong sm:text-5xl lg:text-[3.5rem] 2xl:text-[4rem]">
             {l.hero.titleStart}{" "}
             <span className="relative whitespace-nowrap text-accent">
               {l.hero.titleHighlight}
@@ -113,7 +113,7 @@ function Hero({ l }: { l: L }) {
               </svg>
             </span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-secondary">
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-secondary 2xl:text-xl">
             {l.hero.body}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -148,14 +148,14 @@ function Sources({ l }: { l: L }) {
   const s = l.sources;
   return (
     <section className="border-y border-line/70 bg-surface/50 py-20">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={s.eyebrow} title={s.title} body={s.body(JOB_PLATFORMS.length)} />
       </div>
       <div className="mt-12">
         <LogoWall label={s.listLabel} />
       </div>
       {/* Everything ends up on one board */}
-      <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 text-sm sm:px-6">
+      <div className="mx-auto mt-10 flex max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] flex-wrap items-center justify-center gap-3 px-4 text-sm sm:px-6 lg:px-8">
         <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-ink-secondary shadow-soft">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-accent" aria-hidden>
             <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20" />
@@ -193,7 +193,7 @@ function SectionHeading({ eyebrow, title, body }: { eyebrow: string; title: stri
 
 function Compare({ l }: { l: L }) {
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-24 sm:px-6">
+    <section className="mx-auto w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] px-4 py-24 sm:px-6 lg:px-8">
       <SectionHeading
         eyebrow={l.compare.eyebrow}
         title={l.compare.title}
@@ -235,7 +235,7 @@ function Compare({ l }: { l: L }) {
 function Features({ l }: { l: L }) {
   return (
     <section id="fitur" className="bg-surface/50 py-24">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow={l.features.eyebrow}
           title={l.features.title}
@@ -290,7 +290,7 @@ function Features({ l }: { l: L }) {
 
 function HowItWorks({ l }: { l: L }) {
   return (
-    <section id="cara-kerja" className="mx-auto w-full max-w-6xl px-4 py-24 sm:px-6">
+    <section id="cara-kerja" className="mx-auto w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] px-4 py-24 sm:px-6 lg:px-8">
       <SectionHeading eyebrow={l.how.eyebrow} title={l.how.title} />
       <ol className="relative mt-14 grid gap-8 md:grid-cols-3">
         <div aria-hidden className="absolute left-[16%] right-[16%] top-7 hidden border-t-2 border-dashed border-line-strong md:block" />
@@ -314,7 +314,7 @@ function HowItWorks({ l }: { l: L }) {
 function Pricing({ l }: { l: L }) {
   return (
     <section id="harga" className="bg-surface/50 py-24">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={l.pricing.eyebrow} title={l.pricing.title} body={l.pricing.body} />
         <PricingPlans />
       </div>
@@ -324,7 +324,7 @@ function Pricing({ l }: { l: L }) {
 
 function Faq({ l }: { l: L }) {
   return (
-    <section id="faq" className="mx-auto w-full max-w-3xl px-4 py-24 sm:px-6">
+    <section id="faq" className="mx-auto w-full max-w-3xl px-4 py-24 sm:px-6 lg:px-8">
       <SectionHeading eyebrow={l.faq.eyebrow} title={l.faq.title} />
       <div className="mt-12 space-y-3">
         {l.faq.items.map((f) => (
