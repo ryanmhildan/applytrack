@@ -9,7 +9,9 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Migrations need a direct connection; hosted Postgres (Neon on Vercel) also
+    // provides a pooled DATABASE_URL, which the app itself uses at runtime.
+    url: process.env["DATABASE_URL_UNPOOLED"] || process.env["DATABASE_URL"],
     // Needed by `prisma migrate dev` when DATABASE_URL points at `template1`
     // (the `prisma dev` default): new databases are cloned from template1, so
     // an auto-created shadow database would already contain the schema.

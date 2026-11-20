@@ -497,6 +497,7 @@ const en = {
     deleteAccount: "Delete account permanently",
     deleting: "Deleting…",
     confirmDelete: "Delete your account and every application? This can't be undone.",
+    demoLocked: "Not available on the shared demo account. Sign up for your own free account to try it.",
     emailMismatch: "Type your account email exactly to confirm.",
   },
 

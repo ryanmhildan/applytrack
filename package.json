@@ -15,7 +15,8 @@
     "db:seed-account": "tsx prisma/seed-account.ts",
     "postinstall": "prisma generate",
     "setup": "prisma migrate deploy && tsx prisma/seed.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "vercel-build": "prisma migrate deploy && tsx prisma/seed.ts && next build"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

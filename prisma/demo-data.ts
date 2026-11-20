@@ -1,6 +1,8 @@
 // Realistic sample applications, shared by the demo seed (seed.ts) and by
 // seed-account.ts, which fills an existing account with the same data.
+import bcrypt from "bcryptjs";
 import type { PrismaClient, Status } from "../src/generated/prisma/client";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "../src/lib/demo";
 
 const DAY = 86_400_000;
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY);
@@ -151,4 +153,24 @@ export async function insertDemoApplications(db: PrismaClient, userId: string) {
     }
   }
   return DEMO_APPLICATIONS.length;
+}
+
+/**
+ * Deletes and recreates the shared demo account with fresh sample data (dates
+ * relative to today). Used by `npm run db:seed` and the daily cron on Vercel.
+ */
+export async function resetDemoAccount(db: PrismaClient) {
+  await db.user.deleteMany({ where: { email: DEMO_EMAIL } });
+  const user = await db.user.create({
+    data: {
+      name: "Demo",
+      email: DEMO_EMAIL,
+      passwordHash: await bcrypt.hash(DEMO_PASSWORD, 10),
+      // Plus, so the demo shows every feature (full job board insights, CV stats).
+      plan: "PLUS",
+      // Not a real inbox.
+      emailReminders: false,
+    },
+  });
+  return insertDemoApplications(db, user.id);
 }

@@ -2,6 +2,7 @@
 // The wording and the "is it due today" rules are in reminders.ts (pure, tested).
 import "server-only";
 import { db } from "./db";
+import { DEMO_EMAIL } from "./demo";
 import { needsFollowUp } from "./domain";
 import { sendEmail, type SendResult } from "./mailer";
 import { buildReminderEmail, followUpDueToday, jakartaDate, jakartaDayStart, type DigestFollowUp, type DigestInterview, type ReminderEmail } from "./reminders";
@@ -101,7 +102,8 @@ export async function sendDailyReminders(baseUrl: string, now = new Date()): Pro
   const today = jakartaDate(now);
   const summary: RunSummary = { checked: 0, sent: 0, nothingToSend: 0, failed: 0 };
   const users = await db.user.findMany({
-    where: { emailReminders: true, OR: [{ reminderSentOn: null }, { reminderSentOn: { not: today } }] },
+    // The shared demo account's address is not a real inbox.
+    where: { emailReminders: true, email: { not: DEMO_EMAIL }, OR: [{ reminderSentOn: null }, { reminderSentOn: { not: today } }] },
     select: USER_FIELDS,
   });
 

@@ -496,6 +496,7 @@ const id: Dictionary = {
     deleteAccount: "Hapus akun permanen",
     deleting: "Menghapus…",
     confirmDelete: "Hapus akun beserta semua lamaran? Tindakan ini tidak bisa dibatalkan.",
+    demoLocked: "Tidak tersedia di akun demo bersama. Daftar akun gratis sendiri untuk mencobanya.",
     emailMismatch: "Ketik email akunmu persis untuk konfirmasi.",
   },
 

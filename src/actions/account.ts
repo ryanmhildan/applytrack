@@ -11,6 +11,7 @@ import { processAvatar } from "@/lib/avatar";
 import { PLAN_INFO, PLAN_SWITCH_ENABLED, isPlan } from "@/lib/plans";
 import { fieldErrors, formValues, type FormState } from "@/lib/validation";
 import { getI18n, getSchemas } from "@/i18n/server";
+import { isDemoAccount } from "@/lib/demo";
 
 export async function updateProfile(_: FormState, formData: FormData): Promise<FormState> {
   const [user, { t, ProfileSchema }] = await Promise.all([requireUser(), getSchemas()]);
@@ -37,6 +38,7 @@ export async function updatePreferences(_: FormState, formData: FormData): Promi
 /** Changes the password, or sets a first one for accounts created with Google. */
 export async function changePassword(_: FormState, formData: FormData): Promise<FormState> {
   const [user, { t, PasswordSchema }] = await Promise.all([requireUser(), getSchemas()]);
+  if (isDemoAccount(user.email)) return { errors: { currentPassword: [t.settings.demoLocked] } };
   const parsed = PasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
@@ -63,6 +65,7 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
 /** Uploads a new profile photo, or removes it when submitted with intent=remove. */
 export async function updateAvatar(_: FormState, formData: FormData): Promise<FormState> {
   const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
+  if (isDemoAccount(user.email)) return { errors: { photo: [t.settings.demoLocked] } };
   if (formData.get("intent") === "remove") {
     await db.avatar.deleteMany({ where: { userId: user.id } });
     revalidatePath("/", "layout");
@@ -111,6 +114,8 @@ export async function changePlan(_: FormState, formData: FormData): Promise<Form
 /** Revokes every session of this account, including this one, by bumping its session version. */
 export async function signOutEverywhere() {
   const user = await requireUser();
+  // Would sign out every visitor trying the demo.
+  if (isDemoAccount(user.email)) redirect("/settings");
   await db.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
   await deleteSession();
   redirect("/login");
@@ -119,6 +124,7 @@ export async function signOutEverywhere() {
 /** Permanently deletes the account and all its data (applications cascade). */
 export async function deleteAccount(_: FormState, formData: FormData): Promise<FormState> {
   const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
+  if (isDemoAccount(user.email)) return { errors: { confirmEmail: [t.settings.demoLocked] } };
   const typed = String(formData.get("confirmEmail") ?? "").trim().toLowerCase();
   if (typed !== user.email) {
     return { errors: { confirmEmail: [t.settings.emailMismatch] } };

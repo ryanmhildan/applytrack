@@ -1,3 +1,4 @@
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FOLLOW_UP_AFTER_DAYS, STATUSES, STATUS_META } from "@/lib/domain";
@@ -122,8 +123,8 @@ function Hero({ l }: { l: L }) {
             <Link href="/login" className="btn-ghost px-5 py-3 text-base">{l.hero.ctaDemo}</Link>
           </div>
           <p className="mt-4 text-xs text-ink-muted">
-            {l.hero.demoAccount} <code className="rounded bg-surface-muted px-1 py-0.5">demo@applytrack.dev</code> /{" "}
-            <code className="rounded bg-surface-muted px-1 py-0.5">demo1234</code>
+            {l.hero.demoAccount} <code className="rounded bg-surface-muted px-1 py-0.5">{DEMO_EMAIL}</code> /{" "}
+            <code className="rounded bg-surface-muted px-1 py-0.5">{DEMO_PASSWORD}</code>
           </p>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-secondary">
             {l.hero.bullets.map((label, i) => (
