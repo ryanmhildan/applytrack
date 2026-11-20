@@ -43,3 +43,16 @@ describe("login rate limit", () => {
     expect(minutesLeft(60_001)).toBe(2);
   });
 });
+
+describe("link import limit", () => {
+  it("allows 30 imports in 10 minutes, then pauses for 10 minutes", async () => {
+    const { IMPORT_RULE } = await import("./rate-limit");
+    const start = new Date("2026-01-01T00:00:00Z");
+    let state: ThrottleState | null = null;
+    for (let i = 0; i < 29; i++) state = recordFailure(state, IMPORT_RULE, start);
+    expect(lockRemaining(state, start)).toBe(0);
+    state = recordFailure(state, IMPORT_RULE, start);
+    expect(lockRemaining(state, start)).toBe(10 * 60_000);
+    expect(lockRemaining(state, new Date(start.getTime() + 10 * 60_000))).toBe(0);
+  });
+});

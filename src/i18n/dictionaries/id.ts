@@ -303,6 +303,7 @@ const id: Dictionary = {
       notHtml: "Link itu bukan halaman lowongan.",
       invalidUrl: "Masukkan link lengkap yang diawali https://",
       blocked: "Alamat itu tidak bisa diimpor.",
+      tooMany: "Terlalu banyak impor dalam waktu singkat. Link sudah tersimpan; coba lagi beberapa menit lagi atau lengkapi sendiri.",
       fromPaste: (source: string) => `Terisi dari halaman ${source || "lowongan"} yang kamu tempel. Periksa detailnya, lalu simpan.`,
       pasteUnknown: "Teks itu tidak dikenali sebagai halaman lowongan. Buka lowongannya, tekan Ctrl+A lalu Ctrl+C, lalu tempel lagi di sini.",
       fromBookmarklet: (source: string) => `Terisi dari halaman ${source} yang kamu buka. Periksa detailnya, lalu simpan.`,

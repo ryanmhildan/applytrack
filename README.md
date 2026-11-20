@@ -281,12 +281,33 @@ Unit test mencakup:
 - Login Google (URL otorisasi dengan state/nonce/PKCE, cookie transaksi, redirect URI)
 - Impor lowongan (JSON-LD, judul halaman, konversi gaji) dan pemblokiran alamat privat
 - Pengenalan sumber lowongan, paket akun, dan kelengkapan kamus EN/ID
+- Salin-tempel halaman JobStreet, jadwal pengingat (hari WIB, follow-up mingguan), isi email dan link berhenti langganan
+- Insight per job board, validasi file CV, nama unduhan yang aman, dan batas impor per akun
 
-Setiap push ke `main` dan setiap pull request menjalankan lint, typecheck, test, migrasi, dan build di GitHub Actions dengan PostgreSQL 17.
+Test end-to-end (Playwright, memakai Chrome yang terpasang):
+
+```bash
+npm run test:e2e
+```
+
+Perintah ini menjalankan `next dev` di port 3100 bila belum ada server, lalu menguji alur nyata di browser:
+
+- daftar, keluar, dan kembali ke halaman asal setelah masuk;
+- password salah dan `?next=` ke situs luar;
+- halaman terlindungi, route cron, dan link unsubscribe palsu;
+- tambah, edit, dan validasi lamaran;
+- pindah kartu di board ponsel;
+- salin-tempel JobStreet dan pemblokiran alamat internal;
+- pengaturan dan email tes pengingat;
+- insight job board versi Free;
+- unggah, pasang, unduh, batas, dan hapus CV.
+
+Setiap test memakai akun baru `e2e-…@example.test`, yang dihapus setelah test selesai.
+
+Setiap push ke `main` dan setiap pull request menjalankan lint, typecheck, unit test, migrasi, build, dan test end-to-end di GitHub Actions dengan PostgreSQL 17.
 
 ## Roadmap
 
 - [ ] Lupa password dan verifikasi email
-- [ ] Test end-to-end dengan Playwright untuk alur login → board → detail
 - [ ] Pengingat lewat WhatsApp (Plus dan Pro)
 - [ ] Pembayaran untuk paket Plus dan Pro

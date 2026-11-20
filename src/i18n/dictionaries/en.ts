@@ -304,6 +304,7 @@ const en = {
       notHtml: "That link isn't a job page.",
       invalidUrl: "Enter a full link that starts with https://",
       blocked: "That address can't be imported.",
+      tooMany: "Too many imports in a short time. The link is saved; try again in a few minutes or fill in the rest yourself.",
       fromPaste: (source: string) => `Filled in from the ${source || "job"} page you pasted. Check the details, then save.`,
       pasteUnknown: "That text doesn't look like a job page. Open the job, press Ctrl+A then Ctrl+C, and paste again here.",
       fromBookmarklet: (source: string) => `Filled in from the ${source} page you had open. Check the details, then save.`,

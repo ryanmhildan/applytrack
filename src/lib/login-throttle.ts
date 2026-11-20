@@ -2,7 +2,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { db } from "./db";
-import { EMAIL_RULE, IP_RULE, lockRemaining, recordFailure, type ThrottleRule } from "./rate-limit";
+import { EMAIL_RULE, IMPORT_RULE, IP_RULE, lockRemaining, recordFailure, type ThrottleRule } from "./rate-limit";
 
 type Key = { key: string; rule: ThrottleRule };
 
@@ -35,6 +35,20 @@ export async function recordLoginFailure(email: string) {
     const next = recordFailure(current, rule, now);
     await db.loginThrottle.upsert({ where: { key }, create: { key, ...next }, update: next });
   }
+}
+
+/**
+ * Counts one link import for the user. Returns false (and counts nothing) once the
+ * user is over IMPORT_RULE; the counter shares the table with sign-in throttling.
+ */
+export async function takeImportSlot(userId: string) {
+  const key = `import:${userId}`;
+  const now = new Date();
+  const current = await db.loginThrottle.findUnique({ where: { key } });
+  if (lockRemaining(current, now) > 0) return false;
+  const next = recordFailure(current, IMPORT_RULE, now);
+  await db.loginThrottle.upsert({ where: { key }, create: { key, ...next }, update: next });
+  return true;
 }
 
 /** A successful sign-in clears the account's counter (the address counter keeps running). */

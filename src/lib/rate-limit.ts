@@ -22,6 +22,9 @@ export const EMAIL_RULE: ThrottleRule = { maxFailures: 5, windowMs: 15 * MINUTE,
 /** Per network address: 20 failures in 15 minutes, against password spraying across many emails. */
 export const IP_RULE: ThrottleRule = { maxFailures: 20, windowMs: 15 * MINUTE, lockMs: 15 * MINUTE };
 
+/** Per account: 30 link imports in 10 minutes, so the server can't be used as a fetching proxy. */
+export const IMPORT_RULE: ThrottleRule = { maxFailures: 30, windowMs: 10 * MINUTE, lockMs: 10 * MINUTE };
+
 /** Milliseconds until the lock lifts, or 0 when sign-in is allowed. */
 export function lockRemaining(state: ThrottleState | null, now: Date): number {
   if (!state?.lockedUntil) return 0;

@@ -102,6 +102,7 @@ export function NewApplication({ initialUrl = "", prefilled, resumes }: { initia
           // JobStreet pages can be pasted in whole, so point there instead of manual entry.
           noDetails: source === "JobStreet" ? copy.denied(source) : copy.noDetails(source),
           pasteUnknown: copy.pasteUnknown,
+          tooMany: copy.tooMany,
         }[result.reason];
   const tone = result?.ok ? "bg-accent-soft text-accent-ink" : result?.job ? "bg-status-interview-soft text-status-interview-ink" : "bg-danger-soft text-error";
 
