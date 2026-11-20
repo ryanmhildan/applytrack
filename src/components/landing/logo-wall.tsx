@@ -41,18 +41,29 @@ function Chip({ platform }: { platform: Platform }) {
   );
 }
 
+/**
+ * Each half of a row repeats the logos this many times, so one half is wider than
+ * the widest screens (about 3,000px for 8 logos): the row then spans edge to edge
+ * on a 1920px or 2560px display with no gap while it loops.
+ */
+const REPEAT = 3;
+/** Seconds for one pass of the logos, kept per pass so the speed doesn't change with REPEAT. */
+const SECONDS_PER_PASS = 45;
+
 /** One endless row, rendered twice so the loop is seamless. Decorative: the names are listed once for screen readers. */
 function Row({ platforms, reverse = false }: { platforms: Platform[]; reverse?: boolean }) {
   return (
-    <div aria-hidden className="group/row flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+    <div
+      aria-hidden
+      className="group/row flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)] lg:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
+    >
       {[0, 1].map((copy) => (
         <ul
           key={copy}
           className={`animate-marquee flex shrink-0 gap-3 py-2 pr-3 group-hover/row:[animation-play-state:paused] ${reverse ? "[animation-direction:reverse]" : ""}`}
+          style={{ animationDuration: `${SECONDS_PER_PASS * REPEAT}s` }}
         >
-          {platforms.map((p) => (
-            <Chip key={p.name} platform={p} />
-          ))}
+          {Array.from({ length: REPEAT }, (_, n) => platforms.map((p) => <Chip key={`${n}-${p.name}`} platform={p} />))}
         </ul>
       ))}
     </div>
