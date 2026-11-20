@@ -37,6 +37,9 @@ model User {
   followUpDays Int           @default(14)
   // Daily reminder email (interviews today/tomorrow, follow-ups that just came due).
   emailReminders Boolean     @default(true)
+  // IANA time zone ("Asia/Makassar") for interview times, the calendar and reminder days.
+  // Null until the browser reports one (or the user picks one); read as Asia/Jakarta meanwhile.
+  timeZone     String?
   // Language of the reminder email: the one in use when reminder settings were last saved.
   reminderLocale String      @default("en")
   // Asia/Jakarta date ("2026-11-19") of the last daily reminder run for this user, so a day is never sent twice.

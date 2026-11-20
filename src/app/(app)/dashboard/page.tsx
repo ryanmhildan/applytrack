@@ -9,6 +9,7 @@ import { CountUp } from "@/components/count-up";
 import { HeroLines } from "@/components/hero-lines";
 import { SourceInsights } from "@/components/source-insights";
 import { sourceHighlight, sourceInsights } from "@/lib/source-insights";
+import { zoneOf } from "@/lib/time-zone";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.meta.dashboard };
@@ -50,10 +51,12 @@ function Icon({ name, className = "size-4" }: { name: keyof typeof ICONS; classN
 export default async function DashboardPage() {
   const [user, { t, intl }] = await Promise.all([requireUser(), getI18n()]);
   const now = new Date();
-  const todayFmt = new Intl.DateTimeFormat(intl, { weekday: "long", day: "numeric", month: "long" });
+  const timeZone = zoneOf(user.timeZone);
+  const todayFmt = new Intl.DateTimeFormat(intl, { weekday: "long", day: "numeric", month: "long", timeZone });
   const dateFmt = new Intl.DateTimeFormat(intl, { day: "numeric", month: "short" });
-  const monthFmt = new Intl.DateTimeFormat(intl, { month: "short" });
-  const timeFmt = new Intl.DateTimeFormat(intl, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  const monthFmt = new Intl.DateTimeFormat(intl, { month: "short", timeZone });
+  const dayFmt = new Intl.DateTimeFormat(intl, { day: "numeric", timeZone });
+  const timeFmt = new Intl.DateTimeFormat(intl, { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone });
 
   const [apps, interviews] = await Promise.all([
     db.application.findMany({
@@ -257,7 +260,12 @@ export default async function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Upcoming interviews */}
         <section className="animate-reveal card p-5 sm:p-6" style={delay(540)}>
-          <SectionHeader icon="calendar" title={t.dashboard.upcoming} tone="from-status-interview to-status-rejected" />
+          <div className="flex items-center justify-between gap-3">
+            <SectionHeader icon="calendar" title={t.dashboard.upcoming} tone="from-status-interview to-status-rejected" />
+            <Link href="/calendar" className="group inline-flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline">
+              {t.dashboard.viewCalendar} <Arrow />
+            </Link>
+          </div>
           {interviews.length === 0 ? (
             <p className="mt-4 text-sm text-ink-muted">{t.dashboard.noInterviews}</p>
           ) : (
@@ -270,7 +278,7 @@ export default async function DashboardPage() {
                   >
                     <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-status-interview-soft text-status-interview-ink">
                       <span className="text-[10px] font-semibold uppercase leading-none">{monthFmt.format(i.scheduledAt!)}</span>
-                      <span className="text-base font-bold leading-tight tabular-nums">{i.scheduledAt!.getDate()}</span>
+                      <span className="text-base font-bold leading-tight tabular-nums">{dayFmt.format(i.scheduledAt!)}</span>
                     </span>
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="block truncate font-medium text-ink-strong">{i.application.company}</span>

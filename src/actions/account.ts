@@ -12,6 +12,7 @@ import { PLAN_INFO, PLAN_SWITCH_ENABLED, isPlan } from "@/lib/plans";
 import { fieldErrors, formValues, type FormState } from "@/lib/validation";
 import { getI18n, getSchemas } from "@/i18n/server";
 import { isDemoAccount } from "@/lib/demo";
+import { isTimeZone } from "@/lib/time-zone";
 
 export async function updateProfile(_: FormState, formData: FormData): Promise<FormState> {
   const [user, { t, ProfileSchema }] = await Promise.all([requireUser(), getSchemas()]);
@@ -33,6 +34,31 @@ export async function updatePreferences(_: FormState, formData: FormData): Promi
   revalidatePath("/dashboard");
   revalidatePath("/settings");
   return { ok: true, message: t.settings.saved };
+}
+
+/** The time zone chosen in Settings: interview times, the calendar and reminder days follow it. */
+export async function updateTimeZone(_: FormState, formData: FormData): Promise<FormState> {
+  const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
+  // The demo account is shared: one visitor's zone must not move everyone's times.
+  if (isDemoAccount(user.email)) return { errors: { timeZone: [t.settings.demoLocked] } };
+  const timeZone = formData.get("timeZone");
+  if (!isTimeZone(timeZone)) return { errors: { timeZone: [t.settings.timeZoneInvalid] } };
+
+  await db.user.update({ where: { id: user.id }, data: { timeZone } });
+  revalidatePath("/", "layout");
+  return { ok: true, message: t.settings.saved };
+}
+
+/**
+ * The zone the browser reports, saved once for accounts that have none yet
+ * (new sign-ups, Google sign-ins, accounts from before time zones). Never
+ * overrides a zone the user picked.
+ */
+export async function detectTimeZone(timeZone: string) {
+  const user = await requireUser();
+  if (user.timeZone || isDemoAccount(user.email) || !isTimeZone(timeZone)) return false;
+  const { count } = await db.user.updateMany({ where: { id: user.id, timeZone: null }, data: { timeZone } });
+  return count > 0;
 }
 
 /** Changes the password, or sets a first one for accounts created with Google. */

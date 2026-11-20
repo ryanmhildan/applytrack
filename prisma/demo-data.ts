@@ -6,9 +6,10 @@ import { DEMO_EMAIL, DEMO_PASSWORD } from "../src/lib/demo";
 
 const DAY = 86_400_000;
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY);
+// `hour` is Jakarta time (UTC+7), whatever time zone the seed runs in.
 const daysFromNow = (n: number, hour = 10) => {
-  const d = new Date(Date.now() + n * DAY);
-  d.setHours(hour, 0, 0, 0);
+  const d = new Date(Date.now() + 7 * 3_600_000 + n * DAY);
+  d.setUTCHours(hour - 7, 0, 0, 0);
   return d;
 };
 

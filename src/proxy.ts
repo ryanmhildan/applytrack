@@ -3,7 +3,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { decryptSession } from "@/lib/token";
 
-const PROTECTED = ["/dashboard", "/board", "/applications", "/resumes", "/profile", "/settings"];
+const PROTECTED = ["/dashboard", "/board", "/calendar", "/applications", "/resumes", "/profile", "/settings"];
 const AUTH_PAGES = ["/login", "/signup"];
 
 export async function proxy(request: NextRequest) {

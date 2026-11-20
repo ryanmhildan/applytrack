@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateApplication } from "@/actions/applications";
-import { getOwnedApplication } from "@/lib/dal";
+import { getOwnedApplication, requireUser } from "@/lib/dal";
 import { STATUSES, STATUS_META, formatSalary } from "@/lib/domain";
 import { ApplicationForm } from "@/components/application-form";
 import { DeleteButton, InterviewForm, NoteForm } from "@/components/activity-forms";
 import { getI18n } from "@/i18n/server";
 import { db } from "@/lib/db";
+import { zoneOf } from "@/lib/time-zone";
 
 export async function generateMetadata({ params }: PageProps<"/applications/[id]">): Promise<Metadata> {
   const [app, { t }] = await Promise.all([params.then((p) => getOwnedApplication(p.id)), getI18n()]);
@@ -23,10 +24,10 @@ function createdStatusLabel(message: string) {
 
 export default async function ApplicationPage({ params }: PageProps<"/applications/[id]">) {
   const { id } = await params;
-  const [app, { t, intl }] = await Promise.all([getOwnedApplication(id), getI18n()]);
+  const [app, user, { t, intl }] = await Promise.all([getOwnedApplication(id), requireUser(), getI18n()]);
   if (!app) notFound();
   const resumes = await db.resume.findMany({ where: { userId: app.userId }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } });
-  const fmt = new Intl.DateTimeFormat(intl, { dateStyle: "medium", timeStyle: "short" });
+  const fmt = new Intl.DateTimeFormat(intl, { dateStyle: "medium", timeStyle: "short", timeZone: zoneOf(user.timeZone) });
 
   const salary = formatSalary(app.salaryMin, app.salaryMax);
   const meta = STATUS_META[app.status];

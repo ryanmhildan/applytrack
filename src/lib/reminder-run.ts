@@ -5,16 +5,17 @@ import { db } from "./db";
 import { DEMO_EMAIL } from "./demo";
 import { needsFollowUp } from "./domain";
 import { sendEmail, type SendResult } from "./mailer";
-import { buildReminderEmail, followUpDueToday, jakartaDate, jakartaDayStart, type DigestFollowUp, type DigestInterview, type ReminderEmail } from "./reminders";
+import { buildReminderEmail, followUpDueToday, jakartaDate, type DigestFollowUp, type DigestInterview, type ReminderEmail } from "./reminders";
 import { signUnsubscribeToken } from "./token";
 import { DICTIONARIES } from "@/i18n/dictionaries";
 import { DEFAULT_LOCALE, INTL_LOCALE, isLocale } from "@/i18n/config";
+import { dayStart, zoneOf } from "./time-zone";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-type ReminderUser = { id: string; name: string; email: string; followUpDays: number; reminderLocale: string };
+type ReminderUser = { id: string; name: string; email: string; followUpDays: number; reminderLocale: string; timeZone: string | null };
 
-const USER_FIELDS = { id: true, name: true, email: true, followUpDays: true, reminderLocale: true } as const;
+const USER_FIELDS = { id: true, name: true, email: true, followUpDays: true, reminderLocale: true, timeZone: true } as const;
 
 /** Public base URL for links in emails: APP_URL behind a proxy, else the origin the request came in on. */
 export function appBaseUrl(requestOrigin: string) {
@@ -27,7 +28,9 @@ export function appBaseUrl(requestOrigin: string) {
  * "preview": everything coming up in the next week and every follow-up currently due.
  */
 async function itemsFor(user: ReminderUser, now: Date, mode: "daily" | "preview") {
-  const until = mode === "daily" ? new Date(jakartaDayStart(now).getTime() + 2 * DAY_MS) : new Date(now.getTime() + 7 * DAY_MS);
+  const timeZone = zoneOf(user.timeZone);
+  // End of tomorrow in the user's zone (+50h then back to that day's start, safe across DST).
+  const until = mode === "daily" ? dayStart(new Date(dayStart(now, timeZone).getTime() + 50 * 3_600_000), timeZone) : new Date(now.getTime() + 7 * DAY_MS);
   const [activities, applied] = await Promise.all([
     db.activity.findMany({
       where: {
@@ -58,7 +61,7 @@ async function itemsFor(user: ReminderUser, now: Date, mode: "daily" | "preview"
   for (const app of applied) {
     const days =
       mode === "daily"
-        ? followUpDueToday(app.updatedAt, now, user.followUpDays)
+        ? followUpDueToday(app.updatedAt, now, user.followUpDays, timeZone)
         : needsFollowUp(app, now, user.followUpDays)
           ? Math.floor((now.getTime() - app.updatedAt.getTime()) / DAY_MS)
           : null;
@@ -76,7 +79,7 @@ async function composeFor(user: ReminderUser, now: Date, baseUrl: string, mode: 
     oneClick: `${baseUrl}/api/reminders/unsubscribe?token=${token}`,
   };
   const items = await itemsFor(user, now, mode);
-  const email = buildReminderEmail({ copy, intl: INTL_LOCALE[locale], name: user.name, ...items, appUrl: baseUrl, unsubscribeUrl: unsubscribe.page, now });
+  const email = buildReminderEmail({ copy, intl: INTL_LOCALE[locale], timeZone: zoneOf(user.timeZone), name: user.name, ...items, appUrl: baseUrl, unsubscribeUrl: unsubscribe.page, now });
   return { email, copy, unsubscribe };
 }
 

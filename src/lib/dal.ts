@@ -17,6 +17,7 @@ export const requireUser = cache(async () => {
       name: true,
       email: true,
       followUpDays: true,
+      timeZone: true,
       plan: true,
       sessionVersion: true,
       googlePicture: true,

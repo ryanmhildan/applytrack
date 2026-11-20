@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { FOLLOW_UP_DAYS_RANGE, STATUSES } from "./domain";
+import { parseLocalDateTime } from "./time-zone";
 import en, { type Dictionary } from "@/i18n/dictionaries/en";
 
 // Form fields arrive as strings; treat blank inputs as "not provided".
@@ -82,7 +83,9 @@ export function createSchemas(t: Dictionary = en) {
 
   const InterviewSchema = z.object({
     message: z.string().trim().min(1, { error: v.interviewRequired }).max(200),
-    scheduledAt: z.coerce.date({ error: v.date }),
+    // The form sends wall-clock time without a zone; the action reads it in the
+    // user's zone first (see scheduleInterview). Jakarta is only the fallback.
+    scheduledAt: z.preprocess((value) => parseLocalDateTime(value), z.date({ error: v.date })),
   });
 
   return { SignupSchema, ProfileSchema, PreferencesSchema, PasswordSchema, LoginSchema, ApplicationSchema, NoteSchema, InterviewSchema };

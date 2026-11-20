@@ -8,6 +8,7 @@ import { STATUS_META, isStatus, moveCard, type Status } from "@/lib/domain";
 import { PLAN_INFO, canAddApplication } from "@/lib/plans";
 import { fieldErrors, formValues, type FormState } from "@/lib/validation";
 import { getSchemas } from "@/i18n/server";
+import { parseLocalDateTime, zoneOf } from "@/lib/time-zone";
 
 function refresh(id?: string) {
   revalidatePath("/dashboard");
@@ -172,8 +173,10 @@ export async function scheduleInterview(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const [app, { InterviewSchema }] = await Promise.all([assertOwned(id), getSchemas()]);
-  const parsed = InterviewSchema.safeParse(Object.fromEntries(formData));
+  const [app, user, { InterviewSchema }] = await Promise.all([assertOwned(id), requireUser(), getSchemas()]);
+  // The server runs in UTC: read the typed time as the user's wall clock.
+  const typed = formData.get("scheduledAt");
+  const parsed = InterviewSchema.safeParse({ ...Object.fromEntries(formData), scheduledAt: parseLocalDateTime(typed, zoneOf(user.timeZone)) ?? typed });
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
 
   await db.activity.create({

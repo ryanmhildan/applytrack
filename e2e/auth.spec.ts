@@ -35,7 +35,7 @@ test("rejects a wrong password and never redirects off-site after sign-in", asyn
 
 test("signed-out visitors can't reach app pages, cron or CV files", async ({ page, request }) => {
   await usEnglish(page);
-  for (const path of ["/dashboard", "/resumes", "/settings"]) {
+  for (const path of ["/dashboard", "/calendar", "/resumes", "/settings"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login\?next=/);
   }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import en from "@/i18n/dictionaries/en";
 import id from "@/i18n/dictionaries/id";
-import { buildReminderEmail, followUpDueToday, jakartaDate, jakartaDayStart } from "./reminders";
+import { buildReminderEmail, followUpDueToday, jakartaDate } from "./reminders";
+import { dayStart } from "./time-zone";
 import { signUnsubscribeToken, verifyUnsubscribeToken, encryptSession } from "./token";
 
 const SECRET = "test-secret-test-secret-test-secret-123";
@@ -12,7 +13,7 @@ describe("Jakarta days", () => {
   it("rolls over at midnight WIB, not UTC", () => {
     expect(jakartaDate(new Date("2026-11-18T16:59:00Z"))).toBe("2026-11-18");
     expect(jakartaDate(new Date("2026-11-18T17:00:00Z"))).toBe("2026-11-19");
-    expect(jakartaDayStart(MORNING).toISOString()).toBe("2026-11-18T17:00:00.000Z");
+    expect(dayStart(MORNING).toISOString()).toBe("2026-11-18T17:00:00.000Z");
   });
 });
 
@@ -24,6 +25,13 @@ describe("follow-up timing", () => {
     expect(followUpDueToday(daysAgo(14), MORNING, 14)).toBe(14);
     expect(followUpDueToday(daysAgo(15), MORNING, 14)).toBeNull();
     expect(followUpDueToday(daysAgo(21), MORNING, 14)).toBe(21);
+  });
+
+  it("counts days in the user's zone", () => {
+    // 16:30 UTC on 4 Nov is 23:30 WIB (still the 4th) but 00:30 WITA on the 5th.
+    const updated = new Date("2026-11-04T16:30:00Z");
+    expect(followUpDueToday(updated, MORNING, 14)).toBeNull(); // day 15 in Jakarta
+    expect(followUpDueToday(updated, MORNING, 14, "Asia/Makassar")).toBe(14);
   });
 
   it("counts Jakarta calendar days, whatever the hour of the last update", () => {
@@ -62,6 +70,19 @@ describe("reminder email", () => {
     expect(email.text).toContain("Data Analyst · Gojek, 14 days without news");
     expect(email.text).toContain("https://applytrack.example.com/applications/a");
     expect(email.html).toContain("https://applytrack.example.com/reminders/unsubscribe?token=abc");
+  });
+
+  it("uses the user's own zone for times, today and tomorrow", () => {
+    // 00:00 UTC is 09:00 on the 19th in Jayapura; 15:30 UTC there is already 00:30 on the 20th.
+    const email = buildReminderEmail({
+      ...base,
+      timeZone: "Asia/Jayapura",
+      copy: en.reminders.email,
+      interviews: [{ applicationId: "a", company: "Papua Tech", role: "QA", scheduledAt: new Date("2026-11-19T15:30:00Z") }],
+      followUps: [],
+    })!;
+    expect(email.subject).toBe("Interview tomorrow: Papua Tech");
+    expect(email.text).toContain("Tomorrow, 12:30 AM WIT: QA · Papua Tech");
   });
 
   it("writes the date for interviews after tomorrow", () => {

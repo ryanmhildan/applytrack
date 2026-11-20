@@ -5,6 +5,9 @@ import { PLAN_SWITCH_ENABLED } from "@/lib/plans";
 import { emailConfigured } from "@/lib/mailer";
 import { getI18n } from "@/i18n/server";
 import { ReminderSettings } from "@/components/reminder-settings";
+import { TimeZoneForm } from "@/components/time-zone";
+import { isDemoAccount } from "@/lib/demo";
+import { zoneOf, zoneOptions } from "@/lib/time-zone";
 import { DeleteAccountForm, PasswordForm, PlanPicker, PreferencesForm, SignOutEverywhereForm } from "@/components/account-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,6 +39,10 @@ export default async function SettingsPage() {
 
       <Section title={s.followUp} description={s.followUpHint}>
         <PreferencesForm followUpDays={user.followUpDays} />
+      </Section>
+
+      <Section id="time-zone" title={s.timeZone} description={s.timeZoneHint}>
+        <TimeZoneForm key={user.timeZone ? "saved" : "auto"} current={zoneOf(user.timeZone)} auto={!user.timeZone && !isDemoAccount(user.email)} {...zoneOptions(zoneOf(user.timeZone))} />
       </Section>
 
       <Section title={t.reminders.title} description={t.reminders.hint}>
@@ -78,9 +85,9 @@ export default async function SettingsPage() {
   );
 }
 
-function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+function Section({ id, title, description, children }: { id?: string; title: string; description: string; children: React.ReactNode }) {
   return (
-    <section className="card p-5 sm:p-6">
+    <section id={id} className="card scroll-mt-20 p-5 sm:p-6">
       <h2 className="section-title">{title}</h2>
       <p className="mt-1 mb-4 text-sm text-ink-muted">{description}</p>
       {children}

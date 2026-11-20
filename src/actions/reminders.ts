@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
@@ -9,15 +8,9 @@ import { verifyUnsubscribeToken } from "@/lib/token";
 import type { FormState } from "@/lib/validation";
 import { getI18n } from "@/i18n/server";
 import { isDemoAccount } from "@/lib/demo";
+import { requestOrigin } from "@/lib/interviews";
 
 const TEST_COOLDOWN_MS = 60_000;
-
-async function requestOrigin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  return `${proto}://${host}`;
-}
 
 /** Saves the reminder switch, and the current language for the emails. */
 export async function updateReminders(_: FormState, formData: FormData): Promise<FormState> {

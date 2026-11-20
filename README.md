@@ -91,6 +91,8 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Versi CV per lamaran.** Unggah CV dalam PDF (maks. 2 MB) di halaman *CV*, lalu pilih CV yang dikirim di setiap lamaran. CV itu bisa diunduh lagi dari halaman detail lamaran. Hanya file berawalan tanda tangan `%PDF-` yang diterima, dan unduhan dikirim sebagai lampiran dengan CSP `sandbox` supaya file tidak pernah dirender di domain aplikasi. Free menyimpan 2 CV, Plus 10, Pro tanpa batas; response rate dan interview rate per CV untuk Plus dan Pro.
 - **Logo sumber lowongan.** Link dari LinkedIn, JobStreet, Glints, Indeed, dan 11 job board lain dikenali, lalu logonya ditampilkan di kartu.
 - **Detail lamaran:** gaji dalam rupiah, link lowongan, catatan, dan jadwal interview. Status otomatis pindah ke *Interview* saat interview dijadwalkan.
+- **Kalender interview.** Tampilan bulanan semua jadwal interview beserta agenda bulan itu. Setiap interview bisa ditambahkan ke Google Calendar dengan satu klik atau diunduh sebagai file `.ics` (Outlook, Apple Calendar). Semua interview mendatang juga bisa diekspor sekaligus.
+- **Zona waktu per pengguna.** Zona waktu dideteksi otomatis dari browser (WIB, WITA, WIT, atau zona mana pun di dunia) dan bisa diganti di Pengaturan. Jam interview di form, dashboard, kalender, dan email pengingat, termasuk arti "hari ini" dan "besok", mengikuti zona itu, sementara database tetap menyimpan UTC. Akun demo bersama dikunci di WIB.
 - **Timeline aktivitas.** Lamaran dibuat, status berubah, catatan ditambah, interview dijadwalkan: semuanya tercatat.
 - **Pencarian** lamaran langsung dari board.
 

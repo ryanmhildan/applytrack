@@ -1,36 +1,27 @@
 // Daily reminder email: what to send and when. Pure (no database, network or
 // framework imports) so it is unit-tested directly; reminder-run.ts does the I/O.
 //
-// Days are counted in Asia/Jakarta (UTC+7, no daylight saving): the email goes
-// out around 07:00 WIB and talks about "today" and "tomorrow" there.
+// The run happens once a day, around 07:00 WIB. "Today" and "tomorrow" in the
+// email, and the times in it, are in each user's own time zone.
 
 import type { Dictionary } from "@/i18n/dictionaries";
-
-export const REMINDER_TIME_ZONE = "Asia/Jakarta";
-const OFFSET_MS = 7 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DEFAULT_TIME_ZONE, dayKey, daysBetween, zoneLabel } from "./time-zone";
 
 /** Follow-ups that stay unanswered come back once a week, not every morning. */
 export const FOLLOW_UP_REPEAT_DAYS = 7;
 
-/** Jakarta calendar date, "2026-11-19". */
+/** Jakarta date of a daily run, "2026-11-19": the key that stops a day being sent twice. */
 export function jakartaDate(now: Date) {
-  return new Date(now.getTime() + OFFSET_MS).toISOString().slice(0, 10);
-}
-
-/** The instant Jakarta's current day started (00:00 WIB). */
-export function jakartaDayStart(now: Date) {
-  const shifted = now.getTime() + OFFSET_MS;
-  return new Date(shifted - (shifted % DAY_MS) - OFFSET_MS);
+  return dayKey(now, DEFAULT_TIME_ZONE);
 }
 
 /**
  * Days without news if an APPLIED application should be followed up today:
  * the day it reaches the user's threshold, then every week after. Otherwise null.
- * Counted in whole Jakarta days, so the hour it was last updated doesn't matter.
+ * Counted in whole days in the user's zone, so the hour it was last updated doesn't matter.
  */
-export function followUpDueToday(updatedAt: Date, now: Date, afterDays: number): number | null {
-  const days = Math.round((jakartaDayStart(now).getTime() - jakartaDayStart(updatedAt).getTime()) / DAY_MS);
+export function followUpDueToday(updatedAt: Date, now: Date, afterDays: number, timeZone: string = DEFAULT_TIME_ZONE): number | null {
+  const days = daysBetween(updatedAt, now, timeZone);
   if (days < afterDays) return null;
   return (days - afterDays) % FOLLOW_UP_REPEAT_DAYS === 0 ? days : null;
 }
@@ -57,6 +48,8 @@ type BuildInput = {
   copy: Dictionary["reminders"]["email"];
   /** Intl tag for dates, e.g. "id-ID". */
   intl: string;
+  /** The user's IANA zone; Jakarta when not given. */
+  timeZone?: string;
   name: string;
   interviews: DigestInterview[];
   followUps: DigestFollowUp[];
@@ -75,10 +68,12 @@ export function buildReminderEmail(input: BuildInput): ReminderEmail | null {
   if (!interviews.length && !followUps.length) return null;
 
   const sorted = [...interviews].sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
-  const time = new Intl.DateTimeFormat(input.intl, { timeZone: REMINDER_TIME_ZONE, hour: "2-digit", minute: "2-digit" });
-  const date = new Intl.DateTimeFormat(input.intl, { timeZone: REMINDER_TIME_ZONE, weekday: "long", day: "numeric", month: "long" });
-  /** 0 = today, 1 = tomorrow, … in Jakarta days. */
-  const dayOffset = (i: DigestInterview) => Math.round((jakartaDayStart(i.scheduledAt).getTime() - jakartaDayStart(input.now).getTime()) / DAY_MS);
+  const timeZone = input.timeZone ?? DEFAULT_TIME_ZONE;
+  const zone = zoneLabel(timeZone, input.intl, input.now);
+  const time = new Intl.DateTimeFormat(input.intl, { timeZone, hour: "2-digit", minute: "2-digit" });
+  const date = new Intl.DateTimeFormat(input.intl, { timeZone, weekday: "long", day: "numeric", month: "long" });
+  /** 0 = today, 1 = tomorrow, … in the user's days. */
+  const dayOffset = (i: DigestInterview) => daysBetween(input.now, i.scheduledAt, timeZone);
   const dayLabel = (i: DigestInterview) => {
     const offset = dayOffset(i);
     return offset === 0 ? copy.today : offset === 1 ? copy.tomorrow : date.format(i.scheduledAt);
@@ -95,7 +90,7 @@ export function buildReminderEmail(input: BuildInput): ReminderEmail | null {
 
   const link = (id: string) => `${input.appUrl}/applications/${encodeURIComponent(id)}`;
   const interviewLine = (i: DigestInterview) => ({
-    when: `${dayLabel(i)}, ${time.format(i.scheduledAt)} WIB`,
+    when: `${dayLabel(i)}, ${time.format(i.scheduledAt)} ${zone}`,
     title: `${i.role} · ${i.company}`,
     note: i.note,
     href: link(i.applicationId),
