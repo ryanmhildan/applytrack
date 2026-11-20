@@ -81,7 +81,10 @@ export default async function DashboardPage() {
           </span>
           <h1 className="mt-5 text-xl font-semibold text-ink-strong">{t.dashboard.emptyTitle(user.name)}</h1>
           <p className="mt-2 text-ink-secondary">{t.dashboard.emptyBody}</p>
-          <Link href="/applications/new" className="btn-primary mt-6">{t.dashboard.emptyCta}</Link>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link href="/applications/new" className="btn-primary">{t.dashboard.emptyCta}</Link>
+            <Link href="/applications/import" className="btn-ghost">{t.dashboard.emptyImport}</Link>
+          </div>
         </div>
       </div>
     );
