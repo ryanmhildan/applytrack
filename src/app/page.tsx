@@ -65,7 +65,8 @@ function Logo() {
       <span className="flex size-7 items-center justify-center rounded-lg bg-accent text-on-ink shadow-soft">
         <Icon name="kanban" className="size-4" />
       </span>
-      ApplyTrack
+      {/* The smallest phones (320px) keep only the mark, so the header still fits. */}
+      <span className="max-[359px]:sr-only">ApplyTrack</span>
     </Link>
   );
 }
@@ -73,7 +74,7 @@ function Logo() {
 function SiteHeader({ l }: { l: L }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line/60 bg-page/75 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] items-center gap-8 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] items-center gap-4 px-4 sm:gap-8 sm:px-6 lg:px-8">
         <Logo />
         <nav aria-label={l.pageNav} className="hidden gap-1 text-sm md:flex">
           {navItems(l).map((n) => (
@@ -83,11 +84,15 @@ function SiteHeader({ l }: { l: L }) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Preferences className="mr-1" />
+          <Preferences className="sm:mr-1" />
+          {/* Phones have room for one button: "Sign in". The hero's "Start for free" sits right below. */}
+          <Link href="/login" className="btn-ghost shrink-0 px-3 py-1.5 text-sm sm:hidden">
+            {l.login}
+          </Link>
           <Link href="/login" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-surface-muted hover:text-ink-strong sm:inline-flex">
             {l.login}
           </Link>
-          <Link href="/signup" className="btn-primary">{l.signupFree}</Link>
+          <Link href="/signup" className="btn-primary hidden sm:inline-flex">{l.signupFree}</Link>
         </div>
       </div>
     </header>
