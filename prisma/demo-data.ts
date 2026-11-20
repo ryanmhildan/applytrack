@@ -113,11 +113,15 @@ export async function insertDemoApplications(db: PrismaClient, userId: string) {
     if (s.status !== "WISHLIST" && appliedAt) {
       activities.push({ type: "STATUS_CHANGED", message: "Wishlist → Applied", createdAt: appliedAt });
     }
+    // Companies answer after a few days to two weeks, so CV stats have reply times to show.
     if (s.status === "REJECTED") {
       activities.push({ type: "STATUS_CHANGED", message: "Applied → Rejected", createdAt: daysAgo(s.applied! - 10) });
     }
+    if ((s.status === "INTERVIEW" || s.status === "OFFER") && appliedAt) {
+      activities.push({ type: "STATUS_CHANGED", message: "Applied → Interview", createdAt: daysAgo(s.applied! - Math.min(s.applied! - 1, 3 + (s.applied! % 5))) });
+    }
     if (s.status === "OFFER") {
-      activities.push({ type: "STATUS_CHANGED", message: "Applied → Offer", createdAt: daysAgo(4) });
+      activities.push({ type: "STATUS_CHANGED", message: "Interview → Offer", createdAt: daysAgo(4) });
     }
     if (s.note) activities.push({ type: "NOTE", message: s.note, createdAt: daysAgo(1) });
 

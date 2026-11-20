@@ -90,7 +90,7 @@ test("job board insights: Free sees the takeaway and a locked table", async ({ p
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
-test("CV versions: upload, attach, download, Free limit, delete", async ({ page }) => {
+test("CV versions: upload, attach, download, Free limit, locked comparison, delete", async ({ page }) => {
   await signUp(page);
   await page.goto("/resumes");
 
@@ -123,8 +123,14 @@ test("CV versions: upload, attach, download, Free limit, delete", async ({ page 
   expect(download.headers()["content-security-policy"]).toBe("sandbox");
   expect((await download.body()).subarray(0, 5).toString()).toBe("%PDF-");
 
-  // Deleting the CV keeps the application.
+  // Free sees the takeaway and a locked comparison, never the numbers per CV.
   await page.goto("/resumes");
+  const compare = page.getByRole("region", { name: "Which CV gets interviews" });
+  await expect(compare.getByText("Send 4 more applications with one CV")).toBeVisible();
+  await expect(compare.getByText(/with Plus or Pro/)).toBeVisible();
+  await expect(compare.getByRole("img")).toHaveCount(0);
+
+  // Deleting the CV keeps the application.
   page.once("dialog", (d) => d.accept());
   await page.getByRole("listitem").filter({ hasText: "CV Frontend v3" }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("CV Frontend v3")).toHaveCount(0);

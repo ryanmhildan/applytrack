@@ -476,12 +476,30 @@ const en = {
     deleting: "Deleting…",
     confirmDelete: (name: string, used: number) =>
       used ? `Delete ${name}? ${used} application(s) keep their status but will no longer show this CV.` : `Delete ${name}?`,
-    sent: (n: number) => `${n} sent`,
-    response: (pct: number) => `${pct}% answered`,
-    interview: (pct: number) => `${pct}% interview`,
-    notSent: "Not sent yet",
-    lockedStats: "Response rate per CV is part of Plus and Pro.",
-    upgrade: "Upgrade",
+    compare: {
+      title: "Which CV gets interviews",
+      hint: "Counted from sent applications that have a CV attached. Pick the CV on each application to fill this in.",
+      best: (name: string, rate: number, overall: number) =>
+        `${name} gets you furthest: ${rate}% of the applications sent with it reached an interview, against ${overall}% across all your applications.`,
+      runnerUp: (name: string, rate: number) => `${name}: ${rate}%.`,
+      notEnough: (needed: number) =>
+        `Send ${needed} more application${needed === 1 ? "" : "s"} with one CV to see which CV gets you the most interviews.`,
+      bestBadge: "Most interviews",
+      fewData: "few data",
+      overall: "All sent applications",
+      sent: (n: number) => `${n} sent`,
+      interviewRate: "Interview",
+      responseRate: "Answered",
+      offers: "Offers",
+      replyTime: "Typical reply",
+      days: (n: number) => (n === 0 ? "same day" : n === 1 ? "1 day" : `${n} days`),
+      legendLabel: "Colors",
+      legend: { offers: "Offer", interviewOnly: "Interview", rejected: "Rejected", waiting: "No answer yet" },
+      barLabel: (name: string, offers: number, interviews: number, rejected: number, waiting: number) =>
+        `${name}: ${offers} offer, ${interviews} interview, ${rejected} rejected, ${waiting} with no answer yet`,
+      locked: "See how far each CV gets, how often it's answered and how fast, with Plus or Pro.",
+      upgrade: "Upgrade",
+    },
   },
   settings: {
     subtitle: "Manage your plan, reminders, security and account.",
