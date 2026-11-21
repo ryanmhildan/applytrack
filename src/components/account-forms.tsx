@@ -28,7 +28,32 @@ function Saved({ state }: { state: FormState }) {
   ) : null;
 }
 
-export function PhotoForm({ name, src, hasUpload }: { name: string; src: string | null; hasUpload: boolean }) {
+/** Ring around the profile photo: none on Free, blue on Plus, gold on Pro. */
+const PLAN_RING: Record<PlanId, string> = {
+  FREE: "",
+  PLUS: "bg-linear-to-tr from-sky-500 via-status-applied to-sky-300 p-[5px]",
+  PRO: "bg-linear-to-tr from-amber-600 via-amber-300 to-yellow-200 p-[5px]",
+};
+
+/**
+ * The profile card at the top of /profile: the photo itself is the "change photo"
+ * button, with the account details (`children`) beside it.
+ */
+export function ProfileCard({
+  name,
+  src,
+  hasUpload,
+  plan,
+  aside,
+  children,
+}: {
+  name: string;
+  src: string | null;
+  hasUpload: boolean;
+  plan: PlanId;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   const [state, action, pending] = useActionState(updateAvatar, undefined);
   const { t } = useI18n();
   const [preview, setPreview] = useState<string | null>(null);
@@ -42,55 +67,83 @@ export function PhotoForm({ name, src, hasUpload }: { name: string; src: string 
   }, [state]);
 
   const shown = pending && preview ? preview : src;
+  const label = pending ? t.profile.uploading : src ? t.profile.change : t.profile.upload;
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <div className="relative self-start">
-        <Avatar name={name} src={shown} className="size-20 text-2xl" />
-        {pending && (
-          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-xs font-medium text-white">…</span>
+    <section className="card flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+      <form ref={form} action={action} className="self-start sm:self-center">
+        <input
+          ref={input}
+          id="photo"
+          name="photo"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif"
+          className="peer sr-only"
+          disabled={pending}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            // The local preview shows only while uploading; free the previous one.
+            setPreview((old) => {
+              if (old) URL.revokeObjectURL(old);
+              return URL.createObjectURL(file);
+            });
+            form.current?.requestSubmit();
+          }}
+        />
+        <label
+          htmlFor="photo"
+          title={label}
+          className={`group relative block cursor-pointer rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-accent ${PLAN_RING[plan]} ${pending ? "pointer-events-none" : ""}`}
+        >
+          <span className="sr-only">{label}</span>
+          <Avatar name={name} src={shown} className={`size-20 text-2xl ${plan === "FREE" ? "" : "ring-2 ring-surface"}`} />
+          {/* Darkens on hover, and while uploading. */}
+          <span
+            aria-hidden
+            className={`absolute ${plan === "FREE" ? "inset-0" : "inset-[5px]"} grid place-items-center rounded-full bg-black/45 text-white transition-opacity ${pending ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+          >
+            {pending ? <span className="text-xs font-medium">…</span> : <CameraIcon className="size-6" />}
+          </span>
+          {/* Always visible, so touch screens show the photo can be changed. */}
+          <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-surface bg-accent text-on-ink shadow-soft">
+            <CameraIcon className="size-3.5" />
+          </span>
+        </label>
+      </form>
+
+      <div className="min-w-0 flex-1">
+        {children}
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          {error ? (
+            <p role="alert" className="field-error mt-0">{error}</p>
+          ) : state?.ok ? (
+            <p role="status" className="text-success">{state.message}</p>
+          ) : (
+            <p className="text-ink-muted">{t.profile.photoTap}</p>
+          )}
+          {hasUpload && (
+            <button type="submit" form="photo-remove" disabled={pending} className="font-medium text-danger hover:underline disabled:opacity-60">
+              {t.profile.remove}
+            </button>
+          )}
+        </div>
+        {hasUpload && (
+          <form id="photo-remove" action={action} className="hidden">
+            <input type="hidden" name="intent" value="remove" />
+          </form>
         )}
       </div>
-      <div className="space-y-2">
-        <form ref={form} action={action}>
-          <input
-            ref={input}
-            id="photo"
-            name="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif"
-            className="sr-only"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              // The local preview shows only while uploading; free the previous one.
-              setPreview((old) => {
-                if (old) URL.revokeObjectURL(old);
-                return URL.createObjectURL(file);
-              });
-              form.current?.requestSubmit();
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <label htmlFor="photo" className={`btn-ghost cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`}>
-              {pending ? t.profile.uploading : src ? t.profile.change : t.profile.upload}
-            </label>
-            {hasUpload && (
-              <button name="intent" value="remove" disabled={pending} className="btn-ghost text-danger">
-                {t.profile.remove}
-              </button>
-            )}
-          </div>
-        </form>
-        {error ? (
-          <p role="alert" className="field-error">{error}</p>
-        ) : state?.ok ? (
-          <p role="status" className="text-sm text-success">{state.message}</p>
-        ) : (
-          <p className="text-xs text-ink-muted">{t.profile.photoHint}</p>
-        )}
-      </div>
-    </div>
+      {aside}
+    </section>
+  );
+}
+
+function CameraIcon({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="M14.5 4h-5L7.5 6.5H5A2 2 0 0 0 3 8.5v9A2 2 0 0 0 5 19.5h14a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-2.5zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7" />
+    </svg>
   );
 }
 

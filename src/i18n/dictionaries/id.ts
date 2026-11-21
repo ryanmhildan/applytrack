@@ -408,6 +408,7 @@ const id: Dictionary = {
     uploading: "Mengunggah…",
     remove: "Hapus foto",
     photoHint: "JPG, PNG, WebP, atau HEIC, maksimal 5 MB. Foto dipotong persegi otomatis.",
+    photoTap: "Klik foto untuk menggantinya. JPG, PNG, WebP, atau HEIC, maksimal 5 MB.",
     photoUpdated: "Foto profil diperbarui.",
     photoRemoved: "Foto profil dihapus.",
     photoMissing: "Pilih foto terlebih dahulu.",

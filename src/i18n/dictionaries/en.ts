@@ -409,6 +409,7 @@ const en = {
     uploading: "Uploading…",
     remove: "Remove photo",
     photoHint: "JPG, PNG, WebP or HEIC, up to 5 MB. Cropped to a square automatically.",
+    photoTap: "Click your photo to change it. JPG, PNG, WebP or HEIC, up to 5 MB.",
     photoUpdated: "Profile photo updated.",
     photoRemoved: "Profile photo removed.",
     photoMissing: "Choose a photo first.",
