@@ -14,12 +14,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex flex-1 flex-col">
       <header className="sticky top-0 z-20 border-b border-line/70 bg-surface/75 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:h-14 sm:flex-nowrap sm:px-6 sm:py-0">
+        {/* Two rows (navigation below) until lg: one row only fits on a wide screen. */}
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6 lg:h-14 lg:flex-nowrap lg:py-0">
           <Link href="/dashboard" className="flex items-center gap-2 font-semibold tracking-tight text-ink-strong">
             <span aria-hidden className="size-2.5 rounded-full bg-accent" />
             ApplyTrack
           </Link>
-          <nav aria-label={t.nav.main} className="order-last flex w-full gap-1 text-sm sm:order-none sm:w-auto">
+          <nav aria-label={t.nav.main} className="order-last flex w-full gap-1 text-sm lg:order-none lg:w-auto">
             <NavLink href="/dashboard">{t.nav.dashboard}</NavLink>
             <NavLink href="/board">{t.nav.board}</NavLink>
             <NavLink href="/calendar">{t.nav.calendar}</NavLink>

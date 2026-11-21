@@ -79,7 +79,7 @@ export default async function SettingsPage() {
 
 function Section({ id, title, description, children }: { id?: string; title: string; description: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="card scroll-mt-20 p-5 sm:p-6">
+    <section id={id} className="card scroll-mt-28 p-5 sm:p-6 lg:scroll-mt-20">
       <h2 className="section-title">{title}</h2>
       <p className="mt-1 mb-4 text-sm text-ink-muted">{description}</p>
       {children}

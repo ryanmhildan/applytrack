@@ -272,6 +272,15 @@ const en = {
     ctaBoard: "Open board",
     thisWeek: "This week",
     pipelineTotal: "total",
+    activity: {
+      title: "Last 4 months",
+      label: "Activity",
+      total: (n: number) => `${n} ${n === 1 ? "activity" : "activities"}`,
+      summary: (days: number, streak: number) => `${days} active ${days === 1 ? "day" : "days"} · longest streak ${streak} ${streak === 1 ? "day" : "days"}`,
+      day: (n: number, date: string) => (n === 0 ? `No activity on ${date}` : `${n} ${n === 1 ? "activity" : "activities"} on ${date}`),
+      less: "Less",
+      more: "More",
+    },
     sources: {
       title: "Which job boards answer you",
       hint: "Response rate per source, counted from applications you've sent.",

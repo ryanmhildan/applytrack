@@ -10,6 +10,8 @@ import { HeroLines } from "@/components/hero-lines";
 import { SourceInsights } from "@/components/source-insights";
 import { sourceHighlight, sourceInsights } from "@/lib/source-insights";
 import { zoneOf } from "@/lib/time-zone";
+import { buildHeatmap, heatmapSince } from "@/lib/activity-heatmap";
+import { ActivityHeatmap } from "@/components/activity-heatmap";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.meta.dashboard };
@@ -58,7 +60,7 @@ export default async function DashboardPage() {
   const dayFmt = new Intl.DateTimeFormat(intl, { day: "numeric", timeZone });
   const timeFmt = new Intl.DateTimeFormat(intl, { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone });
 
-  const [apps, interviews] = await Promise.all([
+  const [apps, interviews, recent] = await Promise.all([
     db.application.findMany({
       where: { userId: user.id },
       select: { id: true, company: true, role: true, status: true, appliedAt: true, updatedAt: true, source: true, jobUrl: true },
@@ -68,6 +70,11 @@ export default async function DashboardPage() {
       orderBy: { scheduledAt: "asc" },
       take: 5,
       include: { application: { select: { id: true, company: true, role: true } } },
+    }),
+    // Every activity of the last few months, for the heatmap: one small row each.
+    db.activity.findMany({
+      where: { createdAt: { gte: heatmapSince(now) }, application: { userId: user.id } },
+      select: { createdAt: true },
     }),
   ]);
 
@@ -96,6 +103,8 @@ export default async function DashboardPage() {
   const thisWeek = stats.weekly.at(-1)?.count ?? 0;
   const sourceRows = sourceInsights(apps);
 
+  const heatmap = buildHeatmap(recent.map((a) => a.createdAt), now, timeZone);
+
   const kpis = [
     { label: t.dashboard.kpiTotal, value: stats.total, hint: t.dashboard.kpiTotalHint(stats.submitted), icon: "stack", tone: "from-accent to-accent-2" },
     { label: t.dashboard.kpiResponse, value: stats.responseRate, suffix: "%", rate: true, hint: t.dashboard.kpiResponseHint, icon: "reply", tone: "from-status-applied to-accent-3" },
@@ -117,7 +126,7 @@ export default async function DashboardPage() {
       {/* Hero */}
       <section className="hero-surface relative overflow-hidden rounded-3xl p-6 text-white shadow-glow ring-1 ring-white/10 sm:p-8">
         <HeroLines />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
           <div className="animate-reveal max-w-xl">
             <p className="text-sm font-medium text-white/75">{todayFmt.format(now)}</p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{t.dashboard.greeting(user.name)}</h1>
@@ -131,16 +140,16 @@ export default async function DashboardPage() {
               </Link>
             </div>
           </div>
-          <div className="animate-reveal flex gap-3" style={delay(150)}>
-            <div className="rounded-2xl bg-white/12 px-5 py-4 ring-1 ring-white/25 backdrop-blur">
-              <p className="text-xs font-medium uppercase tracking-wider text-white/75">{t.dashboard.thisWeek}</p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums"><CountUp value={thisWeek} delay={300} /></p>
-            </div>
-            <div className="rounded-2xl bg-white/12 px-5 py-4 ring-1 ring-white/25 backdrop-blur">
-              <p className="text-xs font-medium uppercase tracking-wider text-white/75">{STATUS_META.INTERVIEW.label}</p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums"><CountUp value={stats.byStatus.INTERVIEW} delay={350} /></p>
-            </div>
-          </div>
+          <ActivityHeatmap
+            heatmap={heatmap}
+            className="animate-reveal sm:max-w-md lg:max-w-none"
+            style={delay(150)}
+            stats={[
+              { label: t.dashboard.thisWeek, value: <CountUp value={thisWeek} delay={300} /> },
+              { label: STATUS_META.INTERVIEW.label, value: <CountUp value={stats.byStatus.INTERVIEW} delay={350} /> },
+              { label: t.dashboard.activity.label, value: <CountUp value={heatmap.total} delay={400} /> },
+            ]}
+          />
         </div>
       </section>
 
@@ -173,7 +182,7 @@ export default async function DashboardPage() {
         })}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         {/* Weekly chart */}
         <section className="animate-reveal card p-5 sm:p-6" style={delay(400)}>
           <SectionHeader icon="chart" title={t.dashboard.weekly} tone="from-accent to-accent-2" />
@@ -260,7 +269,7 @@ export default async function DashboardPage() {
         style={delay(520)}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Upcoming interviews */}
         <section className="animate-reveal card p-5 sm:p-6" style={delay(540)}>
           <div className="flex items-center justify-between gap-3">

@@ -81,10 +81,10 @@ export function UserMenu({
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={t.nav.accountMenu(name)}
-        className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong md:pr-2.5"
+        className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 text-ink-muted transition hover:bg-surface-muted hover:text-ink-strong lg:pr-2.5"
       >
         <Avatar name={name} src={avatarSrc} />
-        <span className="hidden max-w-36 truncate text-sm md:inline">{name}</span>
+        <span className="hidden max-w-36 truncate text-sm lg:inline">{name}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className={`size-3.5 transition ${open ? "rotate-180" : ""}`} aria-hidden>
           <path d="m6 9 6 6 6-6" />
         </svg>

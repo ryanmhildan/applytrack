@@ -96,6 +96,18 @@
   --animate-grow-x: grow-x 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-draw: draw 1.1s cubic-bezier(0.3, 0.7, 0.2, 1) both;
   --animate-sheet-up: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-heat-pop: heat-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes heat-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 
   @keyframes orbit {
     from {

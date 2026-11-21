@@ -271,6 +271,15 @@ const id: Dictionary = {
     ctaBoard: "Buka board",
     thisWeek: "Minggu ini",
     pipelineTotal: "total",
+    activity: {
+      title: "4 bulan terakhir",
+      label: "Aktivitas",
+      total: (n: number) => `${n} aktivitas`,
+      summary: (days: number, streak: number) => `${days} hari aktif · streak terpanjang ${streak} hari`,
+      day: (n: number, date: string) => (n === 0 ? `Tidak ada aktivitas pada ${date}` : `${n} aktivitas pada ${date}`),
+      less: "Sedikit",
+      more: "Banyak",
+    },
     sources: {
       title: "Job board yang paling sering membalas",
       hint: "Response rate per sumber, dihitung dari lamaran yang sudah dikirim.",
