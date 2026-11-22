@@ -38,9 +38,62 @@ export function Board({ initial }: { initial: BoardCard[] }) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [target, setTarget] = useState<DropTarget>(null);
   const [query, setQuery] = useState("");
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function handleOutsideClick(e: MouseEvent) {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setCommandPaletteOpen(false);
+      }
+    }
+    function handleGlobalKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const inEditable =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable);
+
+      if ((e.key === "/" && !inEditable) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setCommandPaletteOpen(true);
+      } else if (e.key === "Escape") {
+        setCommandPaletteOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleGlobalKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleGlobalKeyDown);
+    };
+  }, []);
+
+  const commandSuggestions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const companies = [...new Set(cards.map((c) => c.company).filter(Boolean))]
+      .filter((c) => !q || c.toLowerCase().includes(q))
+      .slice(0, 6);
+    const roles = [...new Set(cards.map((c) => c.role).filter(Boolean))]
+      .filter((r) => !q || r.toLowerCase().includes(q))
+      .slice(0, 5);
+    const sourcesAndLocations = [
+      ...new Set(
+        cards
+          .flatMap((c) => [c.source, c.location])
+          .filter((v): v is string => Boolean(v && v.trim())),
+      ),
+    ]
+      .filter((s) => !q || s.toLowerCase().includes(q))
+      .slice(0, 6);
+    return { companies, roles, sourcesAndLocations };
+  }, [cards, query]);
   // Phone layout: one status at a time, chosen from the tabs (kept in ?status= so back/links work).
   const [tab, setTab] = useState<Status>(() => {
     const fromUrl = params.get("status");
@@ -124,22 +177,130 @@ export function Board({ initial }: { initial: BoardCard[] }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t.board.search}
-          className="input sm:max-w-xs"
-          aria-label={t.board.searchLabel}
-        />
+        <div className="relative w-full sm:max-w-xs" ref={searchBoxRef}>
+          <div className="relative flex items-center">
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={query}
+              onFocus={() => setCommandPaletteOpen(true)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setCommandPaletteOpen(true);
+              }}
+              placeholder={t.board.search}
+              className="input pr-12"
+              aria-label={t.board.searchLabel}
+            />
+            <kbd
+              aria-hidden
+              title={t.board.commandPalette.hint}
+              onClick={() => {
+                searchInputRef.current?.focus();
+                setCommandPaletteOpen(true);
+              }}
+              className="pointer-events-auto absolute right-2.5 inline-flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface-muted px-1.5 font-mono text-[11px] font-medium text-ink-muted"
+            >
+              /
+            </kbd>
+          </div>
+
+          {commandPaletteOpen &&
+            (commandSuggestions.companies.length > 0 ||
+              commandSuggestions.roles.length > 0 ||
+              commandSuggestions.sourcesAndLocations.length > 0) && (
+              <div
+                role="listbox"
+                aria-label={t.board.searchLabel}
+                className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-72 space-y-3 overflow-y-auto rounded-xl border border-line bg-surface p-3 shadow-lift"
+              >
+                {commandSuggestions.companies.length > 0 && (
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      {t.board.commandPalette.companies}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {commandSuggestions.companies.map((comp) => (
+                        <button
+                          key={comp}
+                          type="button"
+                          onClick={() => {
+                            setQuery(comp);
+                            setCommandPaletteOpen(false);
+                          }}
+                          className="rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent-ink transition hover:bg-accent hover:text-on-ink"
+                        >
+                          {comp}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {commandSuggestions.roles.length > 0 && (
+                  <div className={commandSuggestions.companies.length > 0 ? "border-t border-line pt-2.5" : ""}>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      {t.board.commandPalette.roles}
+                    </p>
+                    <ul className="mt-1 space-y-0.5">
+                      {commandSuggestions.roles.map((role) => (
+                        <li key={role}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuery(role);
+                              setCommandPaletteOpen(false);
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs text-ink transition hover:bg-surface-muted"
+                          >
+                            <span className="truncate font-medium text-ink-strong">{role}</span>
+                            <span className="font-mono text-[10px] text-ink-muted">↵</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {commandSuggestions.sourcesAndLocations.length > 0 && (
+                  <div
+                    className={
+                      commandSuggestions.companies.length > 0 || commandSuggestions.roles.length > 0
+                        ? "border-t border-line pt-2.5"
+                        : ""
+                    }
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      {t.board.commandPalette.sources}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {commandSuggestions.sourcesAndLocations.map((item) => (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => {
+                            setQuery(item);
+                            setCommandPaletteOpen(false);
+                          }}
+                          className="rounded-lg border border-line bg-surface-muted/60 px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:border-line-hover hover:text-ink-strong"
+                        >
+                          {item}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+        </div>
         {query && <p className="hidden text-xs text-ink-muted md:block">{t.board.dragDisabled}</p>}
         {pending && <span className="text-xs text-ink-muted">{t.board.saving}</span>}
         {error && <span role="alert" className="text-xs text-error">{error}</span>}
       </div>
 
-      {/* Phone: status tabs + one list, no sideways scrolling. Tabs stick just below the app header (97px tall while it wraps on phones). */}
+      {/* Phone: status tabs + one list, no sideways scrolling. Tabs stick just below the floating pill header. */}
       <div className="md:hidden">
-        <div role="tablist" aria-label={t.board.tabsLabel} className="sticky top-[97px] z-10 -mx-4 grid sm:top-14 grid-cols-5 gap-1 border-b border-line bg-page/95 px-4 py-2 backdrop-blur">
+        <div role="tablist" aria-label={t.board.tabsLabel} className="sticky top-16 z-10 -mx-4 grid grid-cols-5 gap-1 border-b border-line bg-page/95 px-4 py-2 backdrop-blur">
           {STATUSES.map((status) => {
             const active = status === tab;
             return (
