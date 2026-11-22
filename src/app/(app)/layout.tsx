@@ -1,7 +1,11 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/dal";
 import { avatarUrl } from "@/lib/avatar-url";
-import { NavLink } from "@/components/nav-link";
+import {
+  AppBottomTabBar,
+  FloatingPillHeader,
+  NavLink,
+  NewApplicationNavButton,
+} from "@/components/nav-link";
 import { UserMenu } from "@/components/user-menu";
 import { Preferences } from "@/components/preferences";
 import { TimeZoneSync } from "@/components/time-zone";
@@ -13,30 +17,28 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-20 border-b border-line/70 bg-surface/75 backdrop-blur-md">
-        {/* Two rows (navigation below) until lg: one row only fits on a wide screen. */}
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6 lg:h-14 lg:flex-nowrap lg:py-0">
-          <Link href="/dashboard" className="flex items-center gap-2 font-semibold tracking-tight text-ink-strong">
-            <span aria-hidden className="size-2.5 rounded-full bg-accent" />
-            ApplyTrack
-          </Link>
-          <nav aria-label={t.nav.main} className="order-last flex w-full gap-1 text-sm lg:order-none lg:w-auto">
-            <NavLink href="/dashboard">{t.nav.dashboard}</NavLink>
-            <NavLink href="/board">{t.nav.board}</NavLink>
-            <NavLink href="/calendar">{t.nav.calendar}</NavLink>
-            <NavLink href="/resumes">{t.nav.resumes}</NavLink>
-          </nav>
-          <div className="ml-auto flex items-center gap-2 text-sm sm:gap-3">
-            {/* On phones these live inside the account menu to save room. */}
-            <Preferences className="hidden sm:flex" />
-            <Link href="/applications/new" className="btn-primary py-1.5">
-              <span aria-hidden>+</span> {t.nav.newApplication}
-            </Link>
-            <UserMenu name={user.name} email={user.email} avatarSrc={avatarUrl(user)} plan={user.plan} />
-          </div>
+      <FloatingPillHeader logoHref="/dashboard" logoLabel="ApplyTrack">
+        {/* Desktop links inside the floating pill; on mobile (< lg) these live in the bottom tab bar. */}
+        <nav aria-label={t.nav.main} className="mx-auto hidden items-center gap-1 text-sm lg:flex">
+          <NavLink href="/dashboard">{t.nav.dashboard}</NavLink>
+          <NavLink href="/board">{t.nav.board}</NavLink>
+          <NavLink href="/jobs">{t.nav.jobs}</NavLink>
+          <NavLink href="/calendar">{t.nav.calendar}</NavLink>
+          <NavLink href="/resumes">{t.nav.resumes}</NavLink>
+        </nav>
+        <div className="ml-auto flex items-center gap-2 text-sm sm:gap-2.5">
+          {/* On phones these live inside the account menu to save room. */}
+          <Preferences className="hidden sm:flex" />
+          <NewApplicationNavButton className="btn-primary rounded-full px-3.5 py-1.5 text-xs sm:text-sm">
+            <span aria-hidden>+</span> {t.nav.newApplication}
+          </NewApplicationNavButton>
+          <UserMenu name={user.name} email={user.email} avatarSrc={avatarUrl(user)} plan={user.plan} />
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10">{children}</main>
+      </FloatingPillHeader>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-10 lg:pb-10">
+        {children}
+      </main>
+      <AppBottomTabBar />
       {!user.timeZone && !isDemoAccount(user.email) && <TimeZoneSync />}
     </div>
   );
