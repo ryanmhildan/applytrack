@@ -89,7 +89,7 @@ export default async function DashboardPage() {
           <h1 className="mt-5 text-xl font-semibold text-ink-strong">{t.dashboard.emptyTitle(user.name)}</h1>
           <p className="mt-2 text-ink-secondary">{t.dashboard.emptyBody}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/applications/new" className="btn-primary">{t.dashboard.emptyCta}</Link>
+            <Link href="/applications/new?from=/dashboard" className="btn-primary">{t.dashboard.emptyCta}</Link>
             <Link href="/applications/import" className="btn-ghost">{t.dashboard.emptyImport}</Link>
           </div>
         </div>
@@ -132,7 +132,7 @@ export default async function DashboardPage() {
             <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{t.dashboard.greeting(user.name)}</h1>
             <p className="mt-2 text-white/85">{t.dashboard.heroSummary(interviews.length, followUps.length)}</p>
             <div className="mt-5 flex flex-wrap gap-2.5">
-              <Link href="/applications/new" className="btn bg-white text-hero-ink shadow-soft hover:-translate-y-0.5 hover:bg-white/95">
+              <Link href="/applications/new?from=/dashboard" className="btn bg-white text-hero-ink shadow-soft hover:-translate-y-0.5 hover:bg-white/95">
                 <Icon name="plus" /> {t.dashboard.ctaAdd}
               </Link>
               <Link href="/board" className="btn bg-white/15 text-white ring-1 ring-white/30 backdrop-blur hover:-translate-y-0.5 hover:bg-white/25">

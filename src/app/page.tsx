@@ -9,6 +9,7 @@ import { LogoWall } from "@/components/landing/logo-wall";
 import { MotionFooter } from "@/components/landing/motion-footer";
 import { PricingPlans } from "@/components/landing/pricing-plans";
 import { JOB_PLATFORMS } from "@/lib/job-sources";
+import { FloatingPillHeader } from "@/components/nav-link";
 import { Preferences } from "@/components/preferences";
 import { StatusIcon } from "@/components/status-icon";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -21,11 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
 type L = Dictionary["landing"];
 
 // Section anchors stay the same in every language so shared links keep working.
-const navItems = (l: L) => [
-  { href: "#fitur", label: l.nav.features },
-  { href: "#cara-kerja", label: l.nav.howItWorks },
-  { href: "#harga", label: l.nav.pricing },
-  { href: "#faq", label: l.nav.faq },
+const navItems = (l: L): { href: string; label: string; icon: IconName }[] => [
+  { href: "#fitur", label: l.nav.features, icon: "sparkle" },
+  { href: "#cara-kerja", label: l.nav.howItWorks, icon: "timeline" },
+  { href: "#harga", label: l.nav.pricing, icon: "trend" },
+  { href: "#faq", label: l.nav.faq, icon: "check" },
 ];
 
 const features = (f: L["features"]): { icon: IconName; title: string; body: string; tone: string }[] => [
@@ -43,7 +44,7 @@ export default async function Home() {
   const { t } = await getI18n();
   const l = t.landing;
   return (
-    <div className="flex flex-1 flex-col overflow-x-clip">
+    <div className="flex flex-1 flex-col overflow-x-clip pb-16 md:pb-0">
       <SiteHeader l={l} />
       <main className="flex-1">
         <Hero l={l} />
@@ -55,47 +56,64 @@ export default async function Home() {
         <Faq l={l} />
       </main>
       <SiteFooter l={l} />
+      <LandingBottomTabBar l={l} />
     </div>
-  );
-}
-
-function Logo() {
-  return (
-    <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight text-ink-strong">
-      <span className="flex size-7 items-center justify-center rounded-lg bg-accent text-on-ink shadow-soft">
-        <Icon name="kanban" className="size-4" />
-      </span>
-      {/* The smallest phones (320px) keep only the mark, so the header still fits. */}
-      <span className="max-[359px]:sr-only">ApplyTrack</span>
-    </Link>
   );
 }
 
 function SiteHeader({ l }: { l: L }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line/60 bg-page/75 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem] items-center gap-4 px-4 sm:gap-8 sm:px-6 lg:px-8">
-        <Logo />
-        <nav aria-label={l.pageNav} className="hidden gap-1 text-sm md:flex">
-          {navItems(l).map((n) => (
-            <a key={n.href} href={n.href} className="rounded-lg px-3 py-1.5 text-ink-secondary transition hover:bg-surface-muted hover:text-ink-strong">
-              {n.label}
-            </a>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <Preferences className="sm:mr-1" />
-          {/* Phones have room for one button: "Sign in". The hero's "Start for free" sits right below. */}
-          <Link href="/login" className="btn-ghost shrink-0 px-3 py-1.5 text-sm sm:hidden">
-            {l.login}
-          </Link>
-          <Link href="/login" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-surface-muted hover:text-ink-strong sm:inline-flex">
-            {l.login}
-          </Link>
-          <Link href="/signup" className="btn-primary hidden sm:inline-flex">{l.signupFree}</Link>
-        </div>
+    <FloatingPillHeader logoHref="/" logoLabel="ApplyTrack">
+      <nav aria-label={l.pageNav} className="mx-auto hidden items-center gap-1 text-sm md:flex">
+        {navItems(l).map((n) => (
+          <a
+            key={n.href}
+            href={n.href}
+            className="rounded-full px-3.5 py-1.5 text-ink-secondary transition hover:bg-surface-muted hover:text-ink-strong"
+          >
+            {n.label}
+          </a>
+        ))}
+      </nav>
+      <div className="ml-auto flex items-center gap-2">
+        <Preferences className="sm:mr-1" />
+        {/* Phones have room for one button: "Sign in". The hero's "Start for free" sits right below. */}
+        <Link href="/login" className="btn-ghost shrink-0 rounded-full px-3.5 py-1.5 text-xs sm:hidden">
+          {l.login}
+        </Link>
+        <Link
+          href="/login"
+          className="hidden rounded-full px-3.5 py-1.5 text-sm font-medium text-ink-secondary transition hover:bg-surface-muted hover:text-ink-strong sm:inline-flex"
+        >
+          {l.login}
+        </Link>
+        <Link href="/signup" className="btn-primary hidden rounded-full px-4 py-1.5 text-sm sm:inline-flex">
+          {l.signupFree}
+        </Link>
       </div>
-    </header>
+    </FloatingPillHeader>
+  );
+}
+
+function LandingBottomTabBar({ l }: { l: L }) {
+  return (
+    <nav
+      aria-label={l.pageNav}
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-surface/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+    >
+      <div className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5">
+        {navItems(l).map((n) => (
+          <a
+            key={n.href}
+            href={n.href}
+            className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center text-ink-muted transition duration-200 hover:bg-surface-muted/70 hover:text-ink-strong active:bg-accent-soft active:text-accent-ink"
+          >
+            <Icon name={n.icon} className="size-5 shrink-0" />
+            <span className="max-w-full truncate text-[11px] font-medium leading-tight">{n.label}</span>
+          </a>
+        ))}
+      </div>
+    </nav>
   );
 }
 
