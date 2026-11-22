@@ -4,11 +4,17 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { createApplication } from "@/actions/applications";
 import { importJobFromUrl, type ImportResult } from "@/actions/job-import";
 import { jobFromPastedText, type ImportedJob } from "@/lib/job-import";
+import type { PlanId } from "@/lib/plans";
 import { useI18n } from "@/i18n/client";
 import { ApplicationForm, type ApplicationDefaults, type ResumeOption } from "./application-form";
 import { BookmarkletInstall } from "./bookmarklet-install";
+import {
+  JobFinderExplorer,
+  type AnalyzedResumeItem,
+  type ExistingBoardApp,
+} from "./jobfinder-explorer";
 
-const toDefaults = (job: ImportedJob): ApplicationDefaults => ({
+const toDefaults = (job: ImportedJob, resumeId?: string | null): ApplicationDefaults => ({
   company: job.company,
   role: job.role,
   location: job.location,
@@ -16,6 +22,7 @@ const toDefaults = (job: ImportedJob): ApplicationDefaults => ({
   jobUrl: job.jobUrl || undefined,
   salaryMin: job.salaryMin,
   salaryMax: job.salaryMax,
+  ...(resumeId ? { resumeId } : {}),
 });
 
 // Where the details came from: the server import, the bookmarklet, or a pasted page.
@@ -23,9 +30,24 @@ type Outcome = (ImportResult & { via?: "bookmarklet" | "paste" }) | { ok: false;
 
 /**
  * "Import from a job link" box above the new-application form; a hit prefills the form.
- * `prefilled` comes from the bookmarklet, which read the page in the user's own browser.
+ * Also integrates the JobFinder Explorer catalog below so users can discover openings,
+ * fill the form in one click, or save straight to the Kanban board.
  */
-export function NewApplication({ initialUrl = "", prefilled, resumes }: { initialUrl?: string; prefilled?: ImportedJob; resumes: ResumeOption[] }) {
+export function NewApplication({
+  initialUrl = "",
+  prefilled,
+  resumes,
+  plan = "PLUS",
+  analyzedResumes = [],
+  existingApps = [],
+}: {
+  initialUrl?: string;
+  prefilled?: ImportedJob;
+  resumes: ResumeOption[];
+  plan?: PlanId;
+  analyzedResumes?: AnalyzedResumeItem[];
+  existingApps?: ExistingBoardApp[];
+}) {
   const { t } = useI18n();
   const copy = t.application.import;
   const [url, setUrl] = useState(initialUrl);
@@ -36,10 +58,11 @@ export function NewApplication({ initialUrl = "", prefilled, resumes }: { initia
   );
   const [pending, startTransition] = useTransition();
   const started = useRef(false);
+  const formCardRef = useRef<HTMLDivElement>(null);
 
-  function apply(job: ImportedJob | undefined) {
+  function apply(job: ImportedJob | undefined, resumeId?: string | null) {
     if (!job) return;
-    setDefaults(toDefaults(job));
+    setDefaults(toDefaults(job, resumeId));
     // Remounts the form so the new defaults show up.
     setVersion((v) => v + 1);
   }
@@ -70,6 +93,13 @@ export function NewApplication({ initialUrl = "", prefilled, resumes }: { initia
     const job: ImportedJob = { ...found, jobUrl: link, source: found.source ?? result?.job?.source };
     setResult({ ok: true, job, complete: Boolean(job.role && job.company), via: "paste" });
     apply(job);
+  }
+
+  function selectFromCatalog(job: ImportedJob, resumeId?: string | null) {
+    setUrl(job.jobUrl ?? "");
+    setResult({ ok: true, job, complete: true });
+    apply(job, resumeId);
+    formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   useEffect(() => {
@@ -107,57 +137,76 @@ export function NewApplication({ initialUrl = "", prefilled, resumes }: { initia
   const tone = result?.ok ? "bg-accent-soft text-accent-ink" : result?.job ? "bg-status-interview-soft text-status-interview-ink" : "bg-danger-soft text-error";
 
   return (
-    <div className="card overflow-hidden">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(url);
-        }}
-        className="border-b border-line bg-surface-muted/60 p-4 sm:p-6"
-      >
-        <label htmlFor="import-url" className="label">
-          {copy.label}
-        </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="import-url"
-            type="text"
-            inputMode="url"
-            autoComplete="off"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onPaste={(e) => {
-              const pasted = e.clipboardData.getData("text").trim();
-              // A copied page has many lines; a one-line box would squash them.
-              if (pasted.includes("\n")) {
-                e.preventDefault();
-                readPage(pasted);
-              } else if (!url.trim() && /^https?:\/\//i.test(pasted)) {
-                // Pasting a link into an empty box is the whole intent: import straight away.
-                e.preventDefault();
-                setUrl(pasted);
-                run(pasted);
-              }
-            }}
-            placeholder={copy.placeholder}
-            className="input flex-1"
-            aria-describedby="import-hint"
-          />
-          <button type="submit" disabled={pending || !url.trim()} className="btn-primary shrink-0 px-5">
-            {pending ? copy.reading : copy.button}
-          </button>
-        </div>
-        <p id="import-hint" className="mt-2 text-xs text-ink-muted">
-          {copy.hint}
-        </p>
-        <BookmarkletInstall />
-        <p aria-live="polite" className={message ? `mt-3 rounded-lg px-3 py-2 text-sm ${tone}` : "sr-only"}>
-          {message}
-        </p>
-      </form>
+    <div className="space-y-8">
+      <div ref={formCardRef} className="card overflow-hidden">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(url);
+          }}
+          className="border-b border-line bg-surface-muted/60 p-4 sm:p-6"
+        >
+          <label htmlFor="import-url" className="label">
+            {copy.label}
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="import-url"
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onPaste={(e) => {
+                const pasted = e.clipboardData.getData("text").trim();
+                // A copied page has many lines; a one-line box would squash them.
+                if (pasted.includes("\n")) {
+                  e.preventDefault();
+                  readPage(pasted);
+                } else if (!url.trim() && /^https?:\/\//i.test(pasted)) {
+                  // Pasting a link into an empty box is the whole intent: import straight away.
+                  e.preventDefault();
+                  setUrl(pasted);
+                  run(pasted);
+                }
+              }}
+              placeholder={copy.placeholder}
+              className="input flex-1"
+              aria-describedby="import-hint"
+            />
+            <button type="submit" disabled={pending || !url.trim()} className="btn-primary shrink-0 px-5">
+              {pending ? copy.reading : copy.button}
+            </button>
+          </div>
+          <p id="import-hint" className="mt-2 text-xs text-ink-muted">
+            {copy.hint}
+          </p>
+          <BookmarkletInstall />
+          <p aria-live="polite" className={message ? `mt-3 rounded-lg px-3 py-2 text-sm ${tone}` : "sr-only"}>
+            {message}
+          </p>
+        </form>
 
-      <div className="p-4 sm:p-6">
-        <ApplicationForm action={createApplication} resumes={resumes} defaults={defaults} version={String(version)} submitLabel={t.application.saveNew} />
+        <div className="p-4 sm:p-6">
+          <ApplicationForm action={createApplication} resumes={resumes} defaults={defaults} version={String(version)} submitLabel={t.application.saveNew} />
+        </div>
+      </div>
+
+      {/* JobFinder Catalog & AI CV Matching Section */}
+      <div className="space-y-4">
+        {plan !== "FREE" && (
+          <div>
+            <h2 className="section-title">{t.jobfinder.compactTitle}</h2>
+            <p className="mt-1 text-xs text-ink-muted">{t.jobfinder.compactSubtitle}</p>
+          </div>
+        )}
+        <JobFinderExplorer
+          plan={plan}
+          resumes={analyzedResumes}
+          existingApps={existingApps}
+          mode="embedded"
+          onSelectForForm={selectFromCatalog}
+        />
       </div>
     </div>
   );
