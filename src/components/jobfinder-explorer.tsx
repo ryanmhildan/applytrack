@@ -12,6 +12,7 @@ import {
   computeSkillMatch,
   filterJobs,
   getMatchedSkills,
+  jobSearchUrl,
   jobToImportedJob,
   type CVProfile,
   type CatalogJob,
@@ -375,6 +376,14 @@ export function JobFinderExplorer({
 
   return (
     <section className="space-y-5" aria-label={copy.title}>
+      <p className="flex items-start gap-2.5 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 size-4 shrink-0" aria-hidden>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8h.01M11 12h1v4h1" />
+        </svg>
+        <span>{copy.sampleNotice}</span>
+      </p>
+
       {/* Active CV Skill Matching Banner */}
       <div className="card flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
@@ -1108,26 +1117,28 @@ export function JobFinderExplorer({
                         <p className="text-sm font-semibold tabular-nums text-ink-strong">
                           {salaryStr ?? copy.card.negotiable}
                         </p>
-                        <p className="text-xs tabular-nums text-ink-muted">
-                          {copy.card.postedAgo(job.postedDaysAgo)}
-                        </p>
+                        {salaryStr && <p className="text-xs text-ink-muted">{copy.card.estimate}</p>}
                       </div>
                     </div>
 
                     {/* Footer: Available Platforms + Actions */}
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-                        <span>{copy.card.availableOn}</span>
+                        <span>{copy.card.searchOn}</span>
                         {job.availablePlatforms.map((plat) => {
                           const src = detectJobSource(plat);
                           return (
-                            <span
+                            <a
                               key={plat}
-                              className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-muted/60 px-2 py-0.5 text-xs font-medium text-ink-secondary"
+                              href={jobSearchUrl(plat, job.title, job.location)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={copy.card.searchRole(job.title, plat)}
+                              className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-muted/60 px-2 py-0.5 text-xs font-medium text-ink-secondary transition hover:border-line-strong hover:text-ink-strong"
                             >
                               {src && <SourceLogo source={src} />}
                               {plat}
-                            </span>
+                            </a>
                           );
                         })}
                       </div>
@@ -1171,15 +1182,6 @@ export function JobFinderExplorer({
                             </button>
                           </>
                         )}
-
-                        <a
-                          href={job.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-ghost px-3 py-1.5 text-xs"
-                        >
-                          {copy.card.openOriginal}
-                        </a>
                       </div>
                     </div>
                   </li>
@@ -1322,7 +1324,7 @@ export function JobFinderExplorer({
                 rel="noopener noreferrer"
                 className="btn-ghost text-xs"
               >
-                {copy.card.openOriginal}
+                {copy.card.searchRole(selectedJob.title, selectedJob.sourcePlatform)} ↗
               </a>
             </div>
           </div>

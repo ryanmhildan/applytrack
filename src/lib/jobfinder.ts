@@ -15,9 +15,9 @@ export type CatalogJob = {
   experienceLevel: "Fresh Graduate" | "Junior" | "Mid-Senior" | "Senior";
   salaryMin: number | null;
   salaryMax: number | null;
-  postedDaysAgo: number;
   sourcePlatform: string;
   availablePlatforms: string[];
+  /** A search for this role on `sourcePlatform`, not a posting: the catalog holds samples. */
   url: string;
   skills: string[];
   description: { en: string; id: string };
@@ -30,6 +30,8 @@ export type CVProfile = {
   educationSummary: string;
   preferredRoles: string[];
   source?: "gemini" | "local";
+  /** False when the PDF had no text to read, such as a scanned CV. */
+  readable?: boolean;
 };
 
 export const ALL_INDONESIA_LOCATIONS: string[] = [
@@ -350,13 +352,38 @@ export const ALL_JOB_TYPES: string[] = [
   "Hybrid Work",
 ];
 
+/** A real search for `title` on one job board, so a sample card still leads somewhere useful. */
+export function jobSearchUrl(platform: string, title: string, location = ""): string {
+  const role = title.replace(/\s*\(.*?\)/g, "").trim();
+  const city = /remote/i.test(location) ? "" : location.split(",")[0].trim();
+  const q = encodeURIComponent(role);
+  switch (platform.toLowerCase()) {
+    case "jobstreet": {
+      const slug = role.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const where = city ? `/in-${city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "";
+      return `https://id.jobstreet.com/id/${slug}-jobs${where}`;
+    }
+    case "glints":
+      return `https://glints.com/id/opportunities/jobs/explore?keyword=${q}&country=ID`;
+    case "indeed":
+      return `https://id.indeed.com/jobs?q=${q}${city ? `&l=${encodeURIComponent(city)}` : ""}`;
+    default:
+      return `https://www.linkedin.com/jobs/search/?keywords=${q}&location=${encodeURIComponent(city || "Indonesia")}`;
+  }
+}
+
 export const JOBFINDER_PLATFORMS = ["JobStreet", "Glints", "LinkedIn", "Indeed"] as const;
 
-export const CURATED_JOBS: CatalogJob[] = [
+/**
+ * Sample openings so JobFinder can be tried without a live feed. The companies
+ * are made up and salaries are estimates; every card links to a real search for
+ * the same role on its job board instead of to a posting.
+ */
+const SAMPLE_JOBS: Omit<CatalogJob, "url">[] = [
   {
-    id: "job-tokopedia-sse",
+    id: "job-senior-software-engineer",
     title: "Senior Software Engineer",
-    company: "Tokopedia",
+    company: "Pasar Raya Digital",
     location: "Jakarta, DKI Jakarta",
     type: "Full Time",
     arrangement: "Remote Friendly",
@@ -364,20 +391,18 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Mid-Senior",
     salaryMin: 15_000_000,
     salaryMax: 25_000_000,
-    postedDaysAgo: 3,
     sourcePlatform: "JobStreet",
     availablePlatforms: ["JobStreet", "Glints", "LinkedIn"],
-    url: "https://www.tokopedia.com/careers",
     skills: ["React", "TypeScript", "Node.js", "Go", "PostgreSQL", "Docker", "Kubernetes"],
     description: {
-      en: "Lead the design and implementation of high-scale microservices architecture across the Tokopedia ecosystem.",
-      id: "Memimpin perancangan dan implementasi arsitektur microservices berskala tinggi di ekosistem Tokopedia.",
+      en: "Lead the design and implementation of high-scale microservices architecture across the Pasar Raya Digital ecosystem.",
+      id: "Memimpin perancangan dan implementasi arsitektur microservices berskala tinggi di ekosistem Pasar Raya Digital.",
     },
   },
   {
-    id: "job-bca-data-analyst",
+    id: "job-data-analyst",
     title: "Data Analyst",
-    company: "PT Bank Central Asia Tbk",
+    company: "PT Bank Arunika",
     location: "Jakarta, DKI Jakarta",
     type: "Full Time",
     arrangement: "Hybrid",
@@ -385,10 +410,8 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Junior",
     salaryMin: 12_000_000,
     salaryMax: 18_000_000,
-    postedDaysAgo: 1,
     sourcePlatform: "LinkedIn",
     availablePlatforms: ["JobStreet", "LinkedIn", "Indeed"],
-    url: "https://karir.bca.co.id",
     skills: ["SQL", "Python", "Tableau", "Data Analysis", "Power BI", "Statistics"],
     description: {
       en: "Process and analyze large-scale banking transaction datasets to deliver strategic business insights and automated reporting.",
@@ -396,9 +419,9 @@ export const CURATED_JOBS: CatalogJob[] = [
     },
   },
   {
-    id: "job-shopee-pm",
+    id: "job-product-manager",
     title: "Product Manager",
-    company: "Shopee Indonesia",
+    company: "Belanja Kilat",
     location: "Jakarta, DKI Jakarta",
     type: "Full Time",
     arrangement: "Hybrid",
@@ -406,20 +429,18 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Mid-Senior",
     salaryMin: 18_000_000,
     salaryMax: 30_000_000,
-    postedDaysAgo: 2,
     sourcePlatform: "Glints",
     availablePlatforms: ["JobStreet", "Glints", "LinkedIn"],
-    url: "https://careers.shopee.co.id",
     skills: ["Product Management", "Data Analysis", "Scrum", "Figma", "User Research"],
     description: {
-      en: "Drive the e-commerce and financial services product roadmap at Shopee Indonesia across engineering, design, and business teams.",
-      id: "Memimpin roadmap produk e-commerce dan financial services di Shopee Indonesia, berkolaborasi dengan tim engineering, design, dan business.",
+      en: "Drive the e-commerce and financial services product roadmap at Belanja Kilat across engineering, design, and business teams.",
+      id: "Memimpin roadmap produk e-commerce dan financial services di Belanja Kilat, berkolaborasi dengan tim engineering, design, dan business.",
     },
   },
   {
-    id: "job-traveloka-frontend",
+    id: "job-frontend-developer",
     title: "Frontend Developer",
-    company: "Traveloka",
+    company: "Wisata Nusa",
     location: "Jakarta, DKI Jakarta",
     type: "Full Time",
     arrangement: "Remote Friendly",
@@ -427,20 +448,18 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Junior",
     salaryMin: 14_000_000,
     salaryMax: 22_000_000,
-    postedDaysAgo: 4,
     sourcePlatform: "LinkedIn",
     availablePlatforms: ["LinkedIn", "JobStreet", "Indeed"],
-    url: "https://www.traveloka.com/en-id/careers",
     skills: ["React", "TypeScript", "Next.js", "Tailwind CSS", "Redux", "GraphQL"],
     description: {
-      en: "Build modern, high-performance web interfaces and seamless user experiences for millions of Traveloka travelers in Southeast Asia.",
-      id: "Membangun antarmuka web modern dengan performa tinggi dan user experience terbaik untuk jutaan pengguna Traveloka di Asia Tenggara.",
+      en: "Build modern, high-performance web interfaces and seamless user experiences for millions of Wisata Nusa travelers in Southeast Asia.",
+      id: "Membangun antarmuka web modern dengan performa tinggi dan user experience terbaik untuk jutaan pengguna Wisata Nusa di Asia Tenggara.",
     },
   },
   {
-    id: "job-goto-backend",
+    id: "job-backend-payments",
     title: "Backend Engineer",
-    company: "GoTo Financial",
+    company: "Dompet Gesit",
     location: "Jakarta, DKI Jakarta",
     type: "Full Time",
     arrangement: "Hybrid",
@@ -448,20 +467,18 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Mid-Senior",
     salaryMin: 16_000_000,
     salaryMax: 26_000_000,
-    postedDaysAgo: 2,
     sourcePlatform: "JobStreet",
     availablePlatforms: ["JobStreet", "LinkedIn"],
-    url: "https://www.gotocompany.com/careers",
     skills: ["Go", "Java", "PostgreSQL", "Kafka", "Docker", "GCP"],
     description: {
-      en: "Engineer GoPay payment gateway and digital wallet services with strict security standards and low latency.",
-      id: "Mengembangkan sistem payment gateway dan dompet digital GoPay dengan standar keamanan tinggi dan latency minimal.",
+      en: "Engineer Dompet Gesit payment gateway and digital wallet services with strict security standards and low latency.",
+      id: "Mengembangkan sistem payment gateway dan dompet digital Dompet Gesit dengan standar keamanan tinggi dan latency minimal.",
     },
   },
   {
-    id: "job-blibli-uiux",
+    id: "job-uiux-designer",
     title: "UI/UX Designer",
-    company: "Blibli.com",
+    company: "Toko Serba Ada",
     location: "Jakarta Barat, DKI Jakarta",
     type: "Full Time",
     arrangement: "On-site",
@@ -469,20 +486,18 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Junior",
     salaryMin: 10_000_000,
     salaryMax: 16_000_000,
-    postedDaysAgo: 5,
     sourcePlatform: "Indeed",
     availablePlatforms: ["Indeed", "Glints"],
-    url: "https://careers.blibli.com",
     skills: ["Figma", "Design System", "Prototyping", "User Research", "Wireframing"],
     description: {
-      en: "Design intuitive omnichannel shopping experiences across Blibli web and mobile applications.",
-      id: "Merancang pengalaman belanja omnichannel yang intuitif dan menarik untuk customer di platform web dan mobile Blibli.",
+      en: "Design intuitive omnichannel shopping experiences across Toko Serba Ada web and mobile applications.",
+      id: "Merancang pengalaman belanja omnichannel yang intuitif dan menarik untuk customer di platform web dan mobile Toko Serba Ada.",
     },
   },
   {
-    id: "job-telkom-devops",
+    id: "job-devops-cloud",
     title: "DevOps & Cloud Engineer",
-    company: "PT Telkom Indonesia",
+    company: "PT Sinyal Nusantara",
     location: "Bandung, Jawa Barat",
     type: "Full Time",
     arrangement: "Hybrid",
@@ -490,20 +505,18 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Junior",
     salaryMin: 13_000_000,
     salaryMax: 20_000_000,
-    postedDaysAgo: 6,
     sourcePlatform: "LinkedIn",
     availablePlatforms: ["LinkedIn", "JobStreet"],
-    url: "https://careers.telkom.co.id",
     skills: ["AWS", "Docker", "Kubernetes", "Linux", "CI/CD", "Terraform"],
     description: {
-      en: "Manage national cloud infrastructure and automated deployment pipelines for Telkom Group digital services.",
-      id: "Mengelola infrastruktur cloud nasional dan otomatisasi deployment pipeline untuk layanan digital Telkom Group.",
+      en: "Manage national cloud infrastructure and automated deployment pipelines for Sinyal Nusantara digital services.",
+      id: "Mengelola infrastruktur cloud nasional dan otomatisasi deployment pipeline untuk layanan digital Sinyal Nusantara.",
     },
   },
   {
-    id: "job-bibit-mobile",
+    id: "job-mobile-developer",
     title: "Mobile App Developer (Flutter/React Native)",
-    company: "Bibit & Stockbit",
+    company: "Saham Pintar",
     location: "Jakarta Selatan, DKI Jakarta",
     type: "Full Time",
     arrangement: "Remote Friendly",
@@ -511,10 +524,8 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Junior",
     salaryMin: 14_000_000,
     salaryMax: 23_000_000,
-    postedDaysAgo: 1,
     sourcePlatform: "Glints",
     availablePlatforms: ["Glints", "LinkedIn", "JobStreet"],
-    url: "https://stockbit.com/careers",
     skills: ["React Native", "TypeScript", "Flutter", "iOS", "Android", "REST API"],
     description: {
       en: "Develop mutual fund and stock investment mobile apps trusted by millions of retail investors in Indonesia.",
@@ -524,7 +535,7 @@ export const CURATED_JOBS: CatalogJob[] = [
   {
     id: "job-part-time-content-writer",
     title: "Technical Content Writer & Copywriter",
-    company: "Ruangguru",
+    company: "Kelas Cerdas",
     location: "Jakarta, DKI Jakarta",
     type: "Part Time",
     arrangement: "Remote Friendly",
@@ -532,10 +543,8 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Junior",
     salaryMin: 5_000_000,
     salaryMax: 8_000_000,
-    postedDaysAgo: 1,
     sourcePlatform: "JobStreet",
     availablePlatforms: ["JobStreet", "Glints"],
-    url: "https://careers.ruangguru.com",
     skills: ["Copywriting", "SEO", "Technical Writing", "Social Media", "Content Strategy"],
     description: {
       en: "Create educational content, technical articles, and product communication materials on a flexible part-time schedule.",
@@ -545,7 +554,7 @@ export const CURATED_JOBS: CatalogJob[] = [
   {
     id: "job-part-time-qa-tester",
     title: "Software QA Tester (Manual & Automation)",
-    company: "Kredivo",
+    company: "Cicil Mudah",
     location: "Jakarta, DKI Jakarta",
     type: "Part Time",
     arrangement: "Hybrid",
@@ -553,14 +562,12 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Junior",
     salaryMin: 6_000_000,
     salaryMax: 9_000_000,
-    postedDaysAgo: 2,
     sourcePlatform: "LinkedIn",
     availablePlatforms: ["LinkedIn", "Indeed"],
-    url: "https://kredivo.com/careers",
     skills: ["Postman", "Cypress", "Jira", "Test Cases", "Regression Testing"],
     description: {
-      en: "Run manual and automated quality assurance tests for Kredivo lending and payment features.",
-      id: "Menjalankan pengujian fitur aplikasi pinjaman dan pembayaran Kredivo secara fleksibel paruh waktu.",
+      en: "Run manual and automated quality assurance tests for Cicil Mudah lending and payment features.",
+      id: "Menjalankan pengujian fitur aplikasi pinjaman dan pembayaran Cicil Mudah secara fleksibel paruh waktu.",
     },
   },
   {
@@ -574,10 +581,8 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Junior",
     salaryMin: 10_000_000,
     salaryMax: 18_000_000,
-    postedDaysAgo: 2,
     sourcePlatform: "Glints",
     availablePlatforms: ["Glints", "LinkedIn"],
-    url: "https://glints.com/id",
     skills: ["React", "Next.js", "Tailwind CSS", "Supabase", "TypeScript"],
     description: {
       en: "Deliver Next.js and Supabase web applications for corporate clients on a project-by-project freelance contract.",
@@ -587,7 +592,7 @@ export const CURATED_JOBS: CatalogJob[] = [
   {
     id: "job-contract-frontend",
     title: "Frontend Engineer (Contract 6 Months)",
-    company: "Astra Digital",
+    company: "Otomotif Digital",
     location: "Jakarta Pusat, DKI Jakarta",
     type: "Contract",
     arrangement: "Hybrid",
@@ -595,20 +600,18 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Junior",
     salaryMin: 14_000_000,
     salaryMax: 20_000_000,
-    postedDaysAgo: 3,
     sourcePlatform: "JobStreet",
     availablePlatforms: ["JobStreet", "LinkedIn"],
-    url: "https://astradigital.id",
     skills: ["React", "TypeScript", "Redux", "REST API", "Micro-frontends"],
     description: {
-      en: "Build automotive portals and digital financial services for Astra on a 6-12 month contract.",
-      id: "Mengembangkan portal otomotif dan layanan finansial digital Astra dalam jangka kontrak proyek 6-12 bulan.",
+      en: "Build automotive portals and digital financial services for the group on a 6-12 month contract.",
+      id: "Mengembangkan portal otomotif dan layanan finansial digital grup dalam jangka kontrak proyek 6-12 bulan.",
     },
   },
   {
     id: "job-intern-uiux",
     title: "UI/UX Design Intern (Paid Internship)",
-    company: "DANA Indonesia",
+    company: "Bayar Cepat",
     location: "Jakarta, DKI Jakarta",
     type: "Internship / Magang",
     arrangement: "Hybrid",
@@ -616,20 +619,18 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Fresh Graduate",
     salaryMin: 3_500_000,
     salaryMax: 5_000_000,
-    postedDaysAgo: 1,
     sourcePlatform: "LinkedIn",
     availablePlatforms: ["LinkedIn", "Glints"],
-    url: "https://dana.id/career",
     skills: ["Figma", "User Research", "Prototyping", "Design System"],
     description: {
-      en: "Paid 6-month internship collaborating with the DANA Product Design team on next-generation digital wallet flows.",
-      id: "Program magang berbayar 6 bulan membantu tim Product Design DANA merancang pengalaman dompet digital generasi baru.",
+      en: "Paid 6-month internship collaborating with the Bayar Cepat Product Design team on next-generation digital wallet flows.",
+      id: "Program magang berbayar 6 bulan membantu tim Product Design Bayar Cepat merancang pengalaman dompet digital generasi baru.",
     },
   },
   {
     id: "job-remote-backend",
     title: "Remote Golang Engineer",
-    company: "Sirclo",
+    company: "Niaga Daring",
     location: "Remote Friendly / Work from Anywhere",
     type: "Remote / WFH",
     arrangement: "Remote / WFH",
@@ -637,10 +638,8 @@ export const CURATED_JOBS: CatalogJob[] = [
     experienceLevel: "Senior",
     salaryMin: 16_000_000,
     salaryMax: 25_000_000,
-    postedDaysAgo: 2,
     sourcePlatform: "Indeed",
     availablePlatforms: ["Indeed", "JobStreet", "LinkedIn"],
-    url: "https://sirclo.com/careers",
     skills: ["Go", "Microservices", "PostgreSQL", "Redis", "Docker", "GCP"],
     description: {
       en: "100% remote role developing backend services for Indonesia's leading e-commerce enabler.",
@@ -650,6 +649,12 @@ export const CURATED_JOBS: CatalogJob[] = [
 ];
 
 /** Canonical skills catalog used for deterministic local extraction and matching. */
+
+export const CURATED_JOBS: CatalogJob[] = SAMPLE_JOBS.map((job) => ({
+  ...job,
+  url: jobSearchUrl(job.sourcePlatform, job.title, job.location),
+}));
+
 export const KNOWN_SKILLS: string[] = [
   "React",
   "TypeScript",
@@ -726,51 +731,18 @@ function skillMatchesText(skill: string, searchText: string): boolean {
 }
 
 /**
- * Extracts readable ASCII/Latin text from raw PDF bytes without heavy native dependencies.
- * Inspects PDF text operators `(...)` and filters out PDF syntax tokens.
+ * Builds a CV profile from the CV's text (see readPdfText). Skills come only from
+ * what the text says: a CV with no readable text gets no skills, never a guess.
  */
-export function extractPdfPlainText(bytes: Uint8Array): string {
-  const raw = new TextDecoder("latin1").decode(bytes);
-  const chunks: string[] = [];
-
-  // Extract parenthesized literal strings inside PDF content streams
-  const literalRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)/g;
-  let match: RegExpExecArray | null;
-  while ((match = literalRegex.exec(raw)) !== null) {
-    const cleaned = match[1]
-      .replace(/\\([nrtbf()\\])/g, " ")
-      .replace(/[^\x20-\x7e]+/g, " ")
-      .trim();
-    if (cleaned.length >= 2) chunks.push(cleaned);
+export function analyzeCvText(text: string): CVProfile {
+  const clean = redactContactDetails(text.replace(/\s+/g, " ").trim());
+  if (!clean) {
+    return { summary: "", skills: [], experienceSummary: "", educationSummary: "", preferredRoles: [], source: "local", readable: false };
   }
 
-  return chunks.join(" ").replace(/\s+/g, " ").trim();
-}
-
-/** Extracts skills and builds a sanitized CVProfile from raw PDF bytes and resume title. */
-export function analyzeCvBytes(bytes: Uint8Array, resumeName = "CV"): CVProfile {
-  const extracted = extractPdfPlainText(bytes);
-  const combined = redactContactDetails(`${resumeName} ${extracted}`);
-  const skills = KNOWN_SKILLS.filter((skill) => skillMatchesText(skill, combined));
-
+  const skills = KNOWN_SKILLS.filter((skill) => skillMatchesText(skill, clean));
   // Normalize Golang -> Go so it matches job listings consistently
-  if (skills.includes("Golang") && !skills.includes("Go")) {
-    skills.push("Go");
-  }
-
-  // Fallback: if PDF streams are Flate-compressed and no literal strings matched,
-  // infer plausible skills from the resume name or default generalist tech stack
-  if (skills.length === 0) {
-    const lowerName = resumeName.toLowerCase();
-    if (lowerName.includes("data")) skills.push("SQL", "Python", "Data Analysis", "Tableau");
-    else if (lowerName.includes("design") || lowerName.includes("ux") || lowerName.includes("ui"))
-      skills.push("Figma", "Design System", "Prototyping", "User Research");
-    else if (lowerName.includes("backend") || lowerName.includes("go"))
-      skills.push("Go", "PostgreSQL", "Docker", "Microservices", "Node.js");
-    else if (lowerName.includes("product") || lowerName.includes("pm"))
-      skills.push("Product Management", "Data Analysis", "Scrum", "User Research");
-    else skills.push("React", "TypeScript", "Next.js", "Tailwind CSS", "Node.js", "PostgreSQL");
-  }
+  if (skills.includes("Golang") && !skills.includes("Go")) skills.push("Go");
 
   const preferredRoles = CURATED_JOBS.map((job) => ({
     title: job.title,
@@ -781,22 +753,37 @@ export function analyzeCvBytes(bytes: Uint8Array, resumeName = "CV"): CVProfile 
     .slice(0, 4)
     .map((r) => r.title);
 
-  const sanitizedSnippet = redactContactDetails(extracted)
-    .split(/\s+/)
-    .filter((w) => !/^(\/|[0-9.]+$|PDF-|obj|endobj|stream|endstream|BT|ET|Tf|Td|Tj|TJ|cm|re|rg|RG)$/i.test(w))
-    .slice(0, 35)
-    .join(" ");
+  const words = clean.split(" ");
+  const summary = words.slice(0, 40).join(" ") + (words.length > 40 ? "…" : "");
 
   return {
-    summary:
-      sanitizedSnippet.length >= 24
-        ? sanitizedSnippet.slice(0, 240)
-        : `${resumeName} · ${skills.slice(0, 6).join(", ")}`,
+    summary: summary.slice(0, 280),
     skills: skills.slice(0, 20),
-    experienceSummary: `${skills.length} core skills identified from ${resumeName}.`,
-    educationSummary: "Verified PDF document (PII redacted).",
-    preferredRoles: preferredRoles.length > 0 ? preferredRoles : ["Software Engineer"],
+    experienceSummary: "",
+    educationSummary: "",
+    preferredRoles,
     source: "local",
+    readable: true,
+  };
+}
+
+const stringList = (value: unknown, max: number) =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").slice(0, max) : [];
+
+/** Reads a profile stored as JSON on a Resume row; anything malformed counts as not analyzed yet. */
+export function parseCvProfile(value: unknown): CVProfile | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  if (!Array.isArray(v.skills)) return null;
+  const text = (key: string) => (typeof v[key] === "string" ? (v[key] as string) : "");
+  return {
+    summary: text("summary"),
+    skills: stringList(v.skills, 30),
+    experienceSummary: text("experienceSummary"),
+    educationSummary: text("educationSummary"),
+    preferredRoles: stringList(v.preferredRoles, 8),
+    source: v.source === "gemini" ? "gemini" : "local",
+    readable: v.readable !== false,
   };
 }
 
@@ -962,7 +949,8 @@ export function jobToImportedJob(job: CatalogJob): ImportedJob {
     role: job.title,
     location: job.location,
     source: job.sourcePlatform,
-    jobUrl: job.url,
+    // A sample has no posting of its own; the search link is not one.
+    jobUrl: "",
     salaryMin: job.salaryMin ?? undefined,
     salaryMax: job.salaryMax ?? undefined,
   };

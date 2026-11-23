@@ -6,13 +6,9 @@ import { requireUser } from "@/lib/dal";
 import { STATUS_META } from "@/lib/domain";
 import { PLAN_INFO, canAddApplication, canAddResume } from "@/lib/plans";
 import { RESUME_MAX_BYTES, checkResumeFile, resumeDisplayName } from "@/lib/resumes";
-import {
-  CURATED_JOBS,
-  analyzeCvBytes,
-  extractPdfPlainText,
-  redactContactDetails,
-  type CVProfile,
-} from "@/lib/jobfinder";
+import { CURATED_JOBS, redactContactDetails, type CVProfile } from "@/lib/jobfinder";
+import { readPdfText } from "@/lib/pdf-text";
+import { analyzeCvText } from "@/lib/jobfinder";
 import { getI18n } from "@/i18n/server";
 
 export type CvAnalysisResult =
@@ -40,14 +36,13 @@ function cleanStringArray(value: unknown, maxItems: number) {
  * Calls Google Gemini API when GEMINI_API_KEY is configured, otherwise returns null
  * so the caller falls back cleanly to deterministic local PDF skill extraction.
  */
-async function tryGeminiAnalysis(bytes: Uint8Array, fallbackProfile: CVProfile): Promise<CVProfile | null> {
+async function tryGeminiAnalysis(rawText: string, fallbackProfile: CVProfile): Promise<CVProfile | null> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
 
   const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
   if (!/^[a-zA-Z0-9._-]+$/.test(model)) return null;
 
-  const rawText = extractPdfPlainText(bytes);
   const sanitized = redactContactDetails(rawText).slice(0, 25_000);
   if (sanitized.length < 40) return null;
 
@@ -116,6 +111,7 @@ async function tryGeminiAnalysis(bytes: Uint8Array, fallbackProfile: CVProfile):
           ? cleanStringArray(parsed.preferredRoles, 8)
           : fallbackProfile.preferredRoles,
       source: "gemini",
+      readable: true,
     };
   } catch {
     // shortcut: fallback to local PDF skill engine when Gemini API is unreachable or quota-limited
@@ -191,15 +187,19 @@ export async function analyzeResumeAction(formData: FormData): Promise<CvAnalysi
     return { ok: false, error: t.resumes.errors.missing };
   }
 
-  const localProfile = analyzeCvBytes(pdfBytes, targetResumeName);
-  const geminiProfile = await tryGeminiAnalysis(pdfBytes, localProfile);
+  const text = await readPdfText(pdfBytes);
+  const localProfile = analyzeCvText(text);
+  const profile = (await tryGeminiAnalysis(text, localProfile)) ?? localProfile;
 
-  return {
-    ok: true,
-    resumeId: targetResumeId,
-    resumeName: targetResumeName,
-    profile: geminiProfile ?? localProfile,
-  };
+  // Keep the result, so JobFinder matches against it without reading the PDF again.
+  if (targetResumeId !== "ephemeral") {
+    await db.resume.updateMany({ where: { id: targetResumeId, userId: user.id }, data: { profile } });
+    revalidatePath("/resumes");
+    revalidatePath("/jobs");
+    revalidatePath("/applications/new");
+  }
+
+  return { ok: true, resumeId: targetResumeId, resumeName: targetResumeName, profile };
 }
 
 /**
@@ -265,7 +265,7 @@ export async function quickSaveCatalogJob(
       role: job.title,
       location: job.location,
       source: job.sourcePlatform,
-      jobUrl: job.url,
+      jobUrl: null,
       salaryMin: job.salaryMin,
       salaryMax: job.salaryMax,
       status,

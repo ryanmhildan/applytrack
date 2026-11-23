@@ -111,8 +111,8 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 
 ### JobFinder dan analisis CV (Plus dan Pro)
 
-- **JobFinder** (`/jobs`): katalog lowongan contoh yang bisa disaring berdasarkan kata kunci, 38 provinsi, jenis pekerjaan, rentang gaji, level pengalaman, dan platform (JobStreet, Glints, LinkedIn, Indeed). Setiap lowongan diberi skor kecocokan skill terhadap CV yang dipilih, dan bisa disimpan ke board sebagai *Wishlist* atau *Applied* dengan satu klik tanpa menduplikasi lamaran yang sudah ada. Katalog yang sama muncul di bawah form lamaran baru untuk mengisi form secara otomatis. Katalog ini masih berupa data contoh yang ditulis di [`src/lib/jobfinder.ts`](src/lib/jobfinder.ts), bukan lowongan langsung dari job board.
-- **Analisis CV** di halaman *CV*: pilih CV tersimpan atau tarik-lepas PDF baru, lalu skill, ringkasan, dan posisi yang cocok dibaca dari isinya. File dicek dulu di browser (tanda tangan `%PDF-` dan batas 2 MB) sebelum diunggah. Analisis hanya berjalan setelah pengguna menyetujui pemrosesan, dan email serta nomor HP disensor sebelum teks diproses. Bila `GEMINI_API_KEY` diisi, teks yang sudah disensor dikirim ke Google Gemini; tanpa itu, skill dicocokkan secara lokal.
+- **JobFinder** (`/jobs`): katalog lowongan contoh yang bisa disaring berdasarkan kata kunci, 38 provinsi, jenis pekerjaan, rentang gaji, level pengalaman, dan platform (JobStreet, Glints, LinkedIn, Indeed). Setiap lowongan diberi skor kecocokan skill terhadap CV yang dipilih, dan bisa disimpan ke board sebagai *Wishlist* atau *Applied* dengan satu klik tanpa menduplikasi lamaran yang sudah ada. Katalog yang sama muncul di bawah form lamaran baru untuk mengisi form secara otomatis. Katalog ini **data contoh** yang ditulis di [`src/lib/jobfinder.ts`](src/lib/jobfinder.ts), dan halamannya mengatakan begitu: nama perusahaannya fiktif, gajinya perkiraan, dan tidak ada tanggal posting. Setiap kartu menautkan ke pencarian posisi yang sama di JobStreet, Glints, LinkedIn, atau Indeed, supaya pengguna bisa menemukan lowongan asli lalu menambahkannya lewat impor link.
+- **Analisis CV** di halaman *CV*: pilih CV tersimpan atau tarik-lepas PDF baru, lalu skill, ringkasan, dan posisi yang cocok dibaca dari isinya. Teks PDF dibaca dengan [PDF.js](https://mozilla.github.io/pdf.js/) (lewat `unpdf`), jadi PDF terkompresi dari Word, Google Docs, dan Canva ikut terbaca. CV hasil scan yang hanya berisi gambar diberi tahu apa adanya, tanpa skill tebakan. Hasilnya disimpan di database saat CV diunggah atau dianalisis, sehingga halaman CV dan JobFinder tidak perlu memuat ulang file PDF. File dicek dulu di browser (tanda tangan `%PDF-` dan batas 2 MB) sebelum diunggah. Analisis hanya berjalan setelah pengguna menyetujui pemrosesan, dan email serta nomor HP disensor sebelum teks diproses. Bila `GEMINI_API_KEY` diisi, teks yang sudah disensor dikirim ke Google Gemini; tanpa itu, skill dicocokkan secara lokal.
 
 ### Insight
 
@@ -148,6 +148,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 | Validasi | [Zod 4](https://zod.dev), dijalankan di server |
 | Autentikasi | `bcryptjs`, JWT dengan [`jose`](https://github.com/panva/jose), Google OAuth 2.0 + PKCE |
 | Gambar | [`sharp`](https://sharp.pixelplumbing.com) |
+| PDF | [`unpdf`](https://github.com/unjs/unpdf) (PDF.js) untuk membaca teks CV |
 | AI (opsional) | [Google Gemini API](https://ai.google.dev) untuk analisis CV |
 | Testing | [Vitest](https://vitest.dev) |
 | CI | GitHub Actions: lint, typecheck, test, migrate, build |
@@ -255,7 +256,9 @@ src/
 │   ├── plans.ts             # paket akun dan batasnya
 │   ├── source-insights.ts   # statistik per job board (murni, mudah dites)
 │   ├── resumes.ts           # validasi PDF, nama unduhan, statistik per CV
-│   ├── jobfinder.ts         # katalog lowongan contoh, filter, baca skill dari PDF, sensor data pribadi
+│   ├── jobfinder.ts         # katalog lowongan contoh, filter, skill dari teks CV, sensor data pribadi
+│   ├── pdf-text.ts          # baca teks PDF (PDF.js lewat unpdf)
+│   ├── resume-profile.ts    # simpan dan ambil hasil analisis per CV
 │   ├── activity-heatmap.ts  # kalender aktivitas dashboard (murni, mudah dites)
 │   ├── job-sources.ts       # pengenalan job board dari URL lowongan
 │   ├── job-import.ts        # baca detail lowongan dari HTML (JSON-LD, og:title)
@@ -310,7 +313,8 @@ Unit test mencakup:
 - Salin-tempel halaman JobStreet, jadwal pengingat (hari WIB, follow-up mingguan), isi email dan link berhenti langganan
 - Insight per job board, validasi file CV, nama unduhan yang aman, dan batas impor per akun
 - Kalender aktivitas (minggu mulai Senin, zona waktu pengguna, streak terpanjang)
-- JobFinder: filter lowongan, skor kecocokan skill, dan sensor email serta nomor HP
+- JobFinder: filter lowongan, skor kecocokan skill, tautan pencarian per job board, dan sensor email serta nomor HP
+- Baca teks PDF terkompresi, CV tanpa teks tidak diberi skill tebakan, dan profil tersimpan yang rusak dianggap belum dianalisis
 
 Test end-to-end (Playwright, memakai Chrome yang terpasang):
 

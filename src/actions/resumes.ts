@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { PLAN_INFO, canAddResume } from "@/lib/plans";
 import { RESUME_MAX_BYTES, checkResumeFile, resumeDisplayName } from "@/lib/resumes";
+import { profileFromPdf } from "@/lib/resume-profile";
 import type { FormState } from "@/lib/validation";
 import { getI18n } from "@/i18n/server";
 
@@ -33,10 +34,13 @@ export async function uploadResume(_: FormState, formData: FormData): Promise<Fo
 
   const fileName = file.name.slice(0, 120) || "CV.pdf";
   const name = resumeDisplayName(formData.get("name"), fileName);
+  // Read the PDF once now, so the CV and JobFinder pages never have to load the file again.
+  const profile = await profileFromPdf(bytes);
   await db.resume.create({
-    data: { userId: user.id, name, fileName, size: bytes.length, file: { create: { data: bytes } } },
+    data: { userId: user.id, name, fileName, size: bytes.length, profile, file: { create: { data: bytes } } },
   });
   refresh();
+  revalidatePath("/jobs");
   return { ok: true, message: copy.uploaded(name) };
 }
 

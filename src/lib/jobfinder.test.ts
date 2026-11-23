@@ -3,12 +3,13 @@ import {
   ALL_INDONESIA_LOCATIONS,
   ALL_JOB_TYPES,
   CURATED_JOBS,
-  analyzeCvBytes,
+  analyzeCvText,
   computeSkillMatch,
-  extractPdfPlainText,
   filterJobs,
   getMatchedSkills,
+  jobSearchUrl,
   jobToImportedJob,
+  parseCvProfile,
   redactContactDetails,
   type CVProfile,
 } from "./jobfinder";
@@ -35,35 +36,53 @@ describe("jobfinder pure logic", () => {
     expect(clean).toContain("React, TypeScript, and PostgreSQL");
   });
 
-  it("extracts readable text and skills from PDF bytes without external dependencies", () => {
-    const pdfContent = `%PDF-1.4
-1 0 obj
-<< /Type /Catalog >>
-endobj
-2 0 obj
-<< /Length 120 >>
-stream
-BT
-(Senior Frontend Engineer with 4 years experience in React, TypeScript, Next.js, Tailwind CSS, Node.js, and PostgreSQL.) Tj
-(Email: test.user@gmail.com Phone: +62 811 2233 4455) Tj
-ET
-endstream
-endobj
-%%EOF`;
-    const bytes = new TextEncoder().encode(pdfContent);
-    const text = extractPdfPlainText(bytes);
-    expect(text).toContain("React");
-    expect(text).toContain("TypeScript");
-
-    const profile = analyzeCvBytes(bytes, "CV Frontend v3");
+  it("reads skills from CV text, with contact details redacted from the summary", () => {
+    const text =
+      "Senior Frontend Engineer with 4 years experience in React, TypeScript, Next.js, Tailwind CSS, Node.js, and PostgreSQL. Email: test.user@gmail.com Phone: +62 811 2233 4455";
+    const profile = analyzeCvText(text);
+    expect(profile.readable).toBe(true);
     expect(profile.summary).not.toContain("test.user@gmail.com");
     expect(profile.summary).not.toContain("811 2233 4455");
     expect(profile.skills).toEqual(expect.arrayContaining(["React", "TypeScript", "Next.js", "Tailwind CSS", "Node.js", "PostgreSQL"]));
     expect(profile.preferredRoles.length).toBeGreaterThan(0);
   });
 
+  it("never guesses skills from the file name when the PDF has no text", () => {
+    const profile = analyzeCvText("");
+    expect(profile.readable).toBe(false);
+    expect(profile.skills).toEqual([]);
+    expect(profile.preferredRoles).toEqual([]);
+    expect(profile.summary).toBe("");
+  });
+
+  it("reads stored profiles back, and treats malformed JSON as not analyzed", () => {
+    const stored = analyzeCvText("Go and PostgreSQL backend developer");
+    expect(parseCvProfile(JSON.parse(JSON.stringify(stored)))).toEqual(stored);
+    expect(parseCvProfile(null)).toBeNull();
+    expect(parseCvProfile({ summary: "no skills list" })).toBeNull();
+    expect(parseCvProfile({ skills: ["Go", 3], source: "other" })).toMatchObject({ skills: ["Go"], source: "local", readable: true });
+  });
+
+  it("is a sample catalog: made-up companies, and links that search the role on each job board", () => {
+    for (const job of CURATED_JOBS) {
+      expect(job.url).toBe(jobSearchUrl(job.sourcePlatform, job.title, job.location));
+      expect(job).not.toHaveProperty("postedDaysAgo");
+    }
+    expect(CURATED_JOBS.map((j) => j.company)).not.toContain("Tokopedia");
+    expect(jobSearchUrl("JobStreet", "Frontend Developer", "Jakarta, DKI Jakarta")).toBe(
+      "https://id.jobstreet.com/id/frontend-developer-jobs/in-jakarta",
+    );
+    expect(jobSearchUrl("LinkedIn", "Remote Golang Engineer", "Remote Friendly / Work from Anywhere")).toBe(
+      "https://www.linkedin.com/jobs/search/?keywords=Remote%20Golang%20Engineer&location=Indonesia",
+    );
+    expect(jobSearchUrl("Glints", "Mobile App Developer (Flutter/React Native)")).toBe(
+      "https://glints.com/id/opportunities/jobs/explore?keyword=Mobile%20App%20Developer&country=ID",
+    );
+    expect(jobSearchUrl("Indeed", "Data Analyst", "Bandung, Jawa Barat")).toBe("https://id.indeed.com/jobs?q=Data%20Analyst&l=Bandung");
+  });
+
   it("matches candidate CV skills against job listings and computes skill match percentage", () => {
-    const job = CURATED_JOBS.find((j) => j.id === "job-traveloka-frontend")!;
+    const job = CURATED_JOBS.find((j) => j.id === "job-frontend-developer")!;
     const profile: CVProfile = {
       summary: "Frontend engineer",
       skills: ["React", "TypeScript", "Next.js", "Go"],
@@ -86,9 +105,9 @@ endobj
       preferredRoles: ["Frontend Developer"],
     };
 
-    const byQuery = filterJobs(CURATED_JOBS, { query: "Traveloka" });
+    const byQuery = filterJobs(CURATED_JOBS, { query: "Wisata Nusa" });
     expect(byQuery).toHaveLength(1);
-    expect(byQuery[0].company).toBe("Traveloka");
+    expect(byQuery[0].company).toBe("Wisata Nusa");
 
     const byLocation = filterJobs(CURATED_JOBS, { selectedLocations: ["Kota Bandung"] });
     expect(byLocation.every((j) => j.location.toLowerCase().includes("bandung"))).toBe(true);
@@ -118,9 +137,9 @@ endobj
     expect(byRecommended.length).toBeGreaterThan(0);
     expect(byRecommended.every((j) => getMatchedSkills(j, profile).length > 0)).toBe(true);
 
-    const bySaved = filterJobs(CURATED_JOBS, { activeTab: "saved", savedJobIds: ["job-bca-data-analyst"] });
+    const bySaved = filterJobs(CURATED_JOBS, { activeTab: "saved", savedJobIds: ["job-data-analyst"] });
     expect(bySaved).toHaveLength(1);
-    expect(bySaved[0].id).toBe("job-bca-data-analyst");
+    expect(bySaved[0].id).toBe("job-data-analyst");
   });
 
   it("converts a catalog Job into an ImportedJob ready for ApplicationForm", () => {
@@ -130,7 +149,7 @@ endobj
     expect(imported.role).toBe(job.title);
     expect(imported.location).toBe(job.location);
     expect(imported.source).toBe(job.sourcePlatform);
-    expect(imported.jobUrl).toBe(job.url);
+    expect(imported.jobUrl).toBe("");
     expect(imported.salaryMin).toBe(job.salaryMin);
     expect(imported.salaryMax).toBe(job.salaryMax);
   });

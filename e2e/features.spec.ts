@@ -94,10 +94,12 @@ test("CV versions: upload, attach, download, Free limit, locked comparison, dele
   await signUp(page);
   await page.goto("/resumes");
 
-  // A file that only claims to be a PDF is refused.
+  // The file check runs in the browser, so wait for the page to be interactive.
+  await page.waitForLoadState("networkidle");
+  // A file that only claims to be a PDF is refused in the browser, before it is sent (the server checks again).
   await page.locator("#resume-file").setInputFiles({ name: "fake.pdf", mimeType: "application/pdf", buffer: Buffer.from("<html><script>alert(1)</script>") });
-  await page.getByRole("button", { name: "Upload" }).click();
-  await expect(page.getByText("Only PDF files can be uploaded.")).toBeVisible();
+  await expect(page.getByText("This file's content isn't a valid PDF.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload" })).toBeDisabled();
 
   await page.locator("#resume-name").fill("CV Frontend v3");
   await page.locator("#resume-file").setInputFiles({ name: "cv-frontend.pdf", mimeType: "application/pdf", buffer: pdfBytes() });

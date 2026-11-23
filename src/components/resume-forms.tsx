@@ -669,6 +669,12 @@ export function ResumeAiAnalyzerCard({
                 </span>
               </div>
 
+              {activeResult.profile.readable === false ? (
+                <p role="status" className="rounded-lg bg-surface-muted px-3 py-2.5 text-sm text-ink-secondary">
+                  {copy.unreadable}
+                </p>
+              ) : (
+              <>
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   {copy.summaryTitle}
@@ -708,6 +714,8 @@ export function ResumeAiAnalyzerCard({
                     ))}
                   </div>
                 </div>
+              )}
+              </>
               )}
 
               <div className="border-t border-line pt-3">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
-import { analyzeCvBytes } from "@/lib/jobfinder";
+import { resumeProfiles } from "@/lib/resume-profile";
 import { PLAN_INFO, canAddResume } from "@/lib/plans";
 import { firstReplyAt, funnel, resumeHighlight, resumeStats, type ResumeApp } from "@/lib/resumes";
 import { getI18n } from "@/i18n/server";
@@ -25,7 +25,7 @@ export default async function ResumesPage() {
   const [user, { t, intl }] = await Promise.all([requireUser(), getI18n()]);
   const copy = t.resumes;
   const full = user.plan !== "FREE";
-  const [resumes, rawApps] = await Promise.all([
+  const [resumes, rawApps, profiles] = await Promise.all([
     db.resume.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -36,7 +36,6 @@ export default async function ResumesPage() {
         size: true,
         createdAt: true,
         _count: { select: { applications: true } },
-        ...(full && { file: { select: { data: true } } }),
       },
     }),
     // Every application: the comparison row is all sent applications, with or without a CV.
@@ -56,7 +55,9 @@ export default async function ResumesPage() {
         }),
       },
     }),
+    full ? resumeProfiles(user.id) : Promise.resolve([]),
   ]);
+  const profileOf = new Map(profiles.map((p) => [p.id, p.profile]));
   const apps: ResumeApp[] = rawApps.map((a) => {
     const sentAt = a.appliedAt ?? a.createdAt;
     return { status: a.status, resumeId: a.resumeId, sentAt, repliedAt: "activities" in a ? firstReplyAt(sentAt, a.activities) : null };
@@ -70,16 +71,7 @@ export default async function ResumesPage() {
         .flatMap((r) => (stats.has(r.id) ? [{ id: r.id, name: r.name, stat: stats.get(r.id)! }] : []))
         .sort((a, b) => Number(b.stat.reliable) - Number(a.stat.reliable) || b.stat.interviewRate - a.stat.interviewRate || b.stat.sent - a.stat.sent)
     : [];
-  const analyzerOptions: StoredResumeAnalysisOption[] = full
-    ? resumes.map((r) => ({
-        id: r.id,
-        name: r.name,
-        initialProfile: analyzeCvBytes(
-          "file" in r && r.file ? new Uint8Array(r.file.data) : new Uint8Array(),
-          r.name,
-        ),
-      }))
-    : [];
+  const analyzerOptions: StoredResumeAnalysisOption[] = profiles.map((p) => ({ id: p.id, name: p.name, initialProfile: p.profile }));
   const date = new Intl.DateTimeFormat(intl, { dateStyle: "medium" });
   const max = PLAN_INFO[user.plan].maxResumes;
 
@@ -122,10 +114,7 @@ export default async function ResumesPage() {
       ) : (
         <ul className="space-y-3">
           {resumes.map((r) => {
-            const extractedSkills =
-              full && "file" in r && r.file
-                ? analyzeCvBytes(new Uint8Array(r.file.data), r.name).skills.slice(0, 6)
-                : [];
+            const extractedSkills = profileOf.get(r.id)?.skills.slice(0, 6) ?? [];
             return (
               <li key={r.id} className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
                 <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-xs font-bold text-error">

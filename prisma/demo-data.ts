@@ -30,14 +30,33 @@ type Seed = {
 type CvKey = "backend" | "fullstack";
 
 /** Two CV versions for the demo, as tiny one-page PDFs. */
-const DEMO_RESUMES: Record<CvKey, { name: string; fileName: string; title: string }> = {
-  backend: { name: "CV Backend (Go)", fileName: "CV_Demo_Backend.pdf", title: "Demo - Backend Engineer" },
-  fullstack: { name: "CV Full-stack", fileName: "CV_Demo_Fullstack.pdf", title: "Demo - Full-stack Engineer" },
+const DEMO_RESUMES: Record<CvKey, { name: string; fileName: string; lines: string[] }> = {
+  backend: {
+    name: "CV Backend (Go)",
+    fileName: "CV_Demo_Backend.pdf",
+    lines: [
+      "Demo - Backend Engineer",
+      "3 years building payment and logistics APIs.",
+      "Skills: Go, PostgreSQL, Redis, Docker, Kubernetes, REST API, Microservices.",
+      "S1 Teknik Informatika.",
+    ],
+  },
+  fullstack: {
+    name: "CV Full-stack",
+    fileName: "CV_Demo_Fullstack.pdf",
+    lines: [
+      "Demo - Full-stack Engineer",
+      "2 years shipping web products for startups.",
+      "Skills: React, TypeScript, Next.js, Tailwind CSS, Node.js, PostgreSQL.",
+      "S1 Sistem Informasi.",
+    ],
+  },
 };
 
-/** A minimal valid PDF with one line of text (correct xref offsets, opens in any viewer). */
-function tinyPdf(text: string) {
-  const content = `BT /F1 24 Tf 72 760 Td (${text}) Tj ET`;
+/** A minimal valid one-page PDF with a few lines of text (correct xref offsets, opens in any viewer). */
+function tinyPdf(lines: string[]) {
+  const [title, ...rest] = lines;
+  const content = `BT /F1 24 Tf 72 760 Td (${title}) Tj /F1 12 Tf 0 -36 Td 18 TL ${rest.map((l) => `(${l}) Tj T*`).join(" ")} ET`;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -95,7 +114,7 @@ export async function insertDemoApplications(db: PrismaClient, userId: string) {
   const resumeIds: Partial<Record<CvKey, string>> = {};
   if ((await db.resume.count({ where: { userId } })) === 0) {
     for (const [key, cv] of Object.entries(DEMO_RESUMES) as [CvKey, (typeof DEMO_RESUMES)[CvKey]][]) {
-      const data = tinyPdf(cv.title);
+      const data = tinyPdf(cv.lines);
       const resume = await db.resume.create({
         data: { userId, name: cv.name, fileName: cv.fileName, size: data.length, file: { create: { data } } },
         select: { id: true },

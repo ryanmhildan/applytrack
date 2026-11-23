@@ -4,7 +4,7 @@ import { NewApplication } from "@/components/new-application";
 import type { AnalyzedResumeItem } from "@/components/jobfinder-explorer";
 import { getI18n } from "@/i18n/server";
 import { foundAnything, jobFromBookmarklet } from "@/lib/job-import";
-import { analyzeCvBytes } from "@/lib/jobfinder";
+import { resumeProfiles } from "@/lib/resume-profile";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { safeNextPath } from "@/lib/return-to";
@@ -17,16 +17,10 @@ export default async function NewApplicationPage({ searchParams }: PageProps<"/a
   const [{ t }, params, user] = await Promise.all([getI18n(), searchParams, requireUser()]);
   const full = user.plan !== "FREE";
 
-  const [rawResumes, existingApps] = await Promise.all([
-    db.resume.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        name: true,
-        ...(full && { file: { select: { data: true } } }),
-      },
-    }),
+  const [resumeList, existingApps] = await Promise.all([
+    full
+      ? resumeProfiles(user.id)
+      : db.resume.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
     full
       ? db.application.findMany({
           where: { userId: user.id },
@@ -35,17 +29,8 @@ export default async function NewApplicationPage({ searchParams }: PageProps<"/a
       : Promise.resolve([]),
   ]);
 
-  const resumes = rawResumes.map(({ id, name }) => ({ id, name }));
-  const analyzedResumes: AnalyzedResumeItem[] = full
-    ? rawResumes.map((r) => ({
-        id: r.id,
-        name: r.name,
-        profile: analyzeCvBytes(
-          "file" in r && r.file ? new Uint8Array(r.file.data) : new Uint8Array(),
-          r.name,
-        ),
-      }))
-    : [];
+  const resumes = resumeList.map(({ id, name }) => ({ id, name }));
+  const analyzedResumes: AnalyzedResumeItem[] = full ? (resumeList as AnalyzedResumeItem[]) : [];
 
   const one = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : undefined);
 
