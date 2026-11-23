@@ -6,13 +6,12 @@ import { requireUser } from "@/lib/dal";
 import { STATUS_META } from "@/lib/domain";
 import { PLAN_INFO, canAddApplication, canAddResume } from "@/lib/plans";
 import { RESUME_MAX_BYTES, checkResumeFile, resumeDisplayName } from "@/lib/resumes";
-import { CURATED_JOBS, redactContactDetails, type CVProfile } from "@/lib/jobfinder";
+import { CURATED_JOBS, analyzeCvText, redactContactDetails, type CVProfile } from "@/lib/jobfinder";
 import { readPdfText } from "@/lib/pdf-text";
-import { analyzeCvText } from "@/lib/jobfinder";
 import { getI18n } from "@/i18n/server";
 
 export type CvAnalysisResult =
-  | { ok: true; resumeId: string; resumeName: string; profile: CVProfile }
+  | { ok: true; resumeId: string; resumeName: string; profile: CVProfile; aiIssue?: GeminiIssue }
   | { ok: false; error: string };
 
 export type QuickSaveJobResult =
@@ -32,90 +31,110 @@ function cleanStringArray(value: unknown, maxItems: number) {
     .slice(0, maxItems);
 }
 
-/**
- * Calls Google Gemini API when GEMINI_API_KEY is configured, otherwise returns null
- * so the caller falls back cleanly to deterministic local PDF skill extraction.
- */
-async function tryGeminiAnalysis(rawText: string, fallbackProfile: CVProfile): Promise<CVProfile | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
+/** Stable model used when GEMINI_MODEL is not set. Google's replacement for gemini-2.5-flash. */
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
-  const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
-  if (!/^[a-zA-Z0-9._-]+$/.test(model)) return null;
+/** Why a Gemini analysis did not happen, so the page can say so instead of quietly using the local result. */
+export type GeminiIssue = "unconfigured" | "noText" | "rejected" | "model" | "quota" | "unavailable" | "badOutput";
+
+type GeminiOutcome = { profile: CVProfile } | { issue: GeminiIssue };
+
+function issueFromStatus(status: number): GeminiIssue {
+  if (status === 400 || status === 401 || status === 403) return "rejected";
+  if (status === 404) return "model";
+  if (status === 429) return "quota";
+  return "unavailable";
+}
+
+/**
+ * Asks Google Gemini to analyze the CV text (contact details redacted first).
+ * Every failure is logged with Google's reason (never the key) and returned as an
+ * issue, so the caller keeps the local result and can tell the user why.
+ */
+async function tryGeminiAnalysis(rawText: string, fallbackProfile: CVProfile): Promise<GeminiOutcome> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return { issue: "unconfigured" };
+
+  const model = (process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL).replace(/^models\//, "");
+  if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
+    console.warn("[gemini] GEMINI_MODEL is not a valid model id");
+    return { issue: "model" };
+  }
 
   const sanitized = redactContactDetails(rawText).slice(0, 25_000);
-  if (sanitized.length < 40) return null;
+  if (sanitized.length < 40) return { issue: "noText" };
+
+  let response: Response;
+  try {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              {
+                text: [
+                  "Analyze this sanitized resume and return only a JSON object with keys:",
+                  "summary (concise career summary), skills (array of explicit technical & domain skills),",
+                  "experienceSummary (brief experience summary),",
+                  "educationSummary (brief education summary),",
+                  "preferredRoles (array of plausible role titles based only on the resume).",
+                  "Do not include personal identifiers, email addresses, or phone numbers.",
+                  "Resume text:",
+                  sanitized,
+                ].join("\n"),
+              },
+            ],
+          },
+        ],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch (error) {
+    console.warn(`[gemini] request to ${model} failed: ${error instanceof Error ? error.name : "error"}`);
+    return { issue: "unavailable" };
+  }
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { status?: string; message?: string } } | null;
+    console.warn(`[gemini] ${model} answered ${response.status} ${body?.error?.status ?? ""}: ${(body?.error?.message ?? "").slice(0, 300)}`);
+    return { issue: issueFromStatus(response.status) };
+  }
 
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: [
-                    "Analyze this sanitized resume and return only a JSON object with keys:",
-                    "summary (concise career summary), skills (array of explicit technical & domain skills),",
-                    "experienceSummary (brief experience summary),",
-                    "educationSummary (brief education summary),",
-                    "preferredRoles (array of plausible role titles based only on the resume).",
-                    "Do not include personal identifiers, email addresses, or phone numbers.",
-                    "Resume text:",
-                    sanitized,
-                  ].join("\n"),
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.1,
-          },
-        }),
-        signal: AbortSignal.timeout(20_000),
-      },
-    );
-
-    if (!response.ok) return null;
     const result = (await response.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
+      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
     };
-    const output = result.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text || "")
+    const output = (result.candidates?.[0]?.content?.parts ?? [])
+      .filter((part) => !part.thought)
+      .map((part) => part.text || "")
       .join("")
-      .trim();
-    if (!output) return null;
+      .trim()
+      // Some models still wrap JSON in a markdown fence.
+      .replace(/^```(?:json)?\s*|\s*```$/g, "");
+    if (!output) throw new Error("empty answer");
 
     const parsed = JSON.parse(output) as Record<string, unknown>;
     const aiSkills = cleanStringArray(parsed.skills, 30);
     const mergedSkills = [...new Set([...aiSkills, ...fallbackProfile.skills])].slice(0, 25);
+    const roles = cleanStringArray(parsed.preferredRoles, 8);
 
     return {
-      summary: redactContactDetails(cleanString(parsed.summary, 500) || fallbackProfile.summary),
-      skills: mergedSkills.length > 0 ? mergedSkills : fallbackProfile.skills,
-      experienceSummary: redactContactDetails(
-        cleanString(parsed.experienceSummary, 400) || fallbackProfile.experienceSummary,
-      ),
-      educationSummary: redactContactDetails(
-        cleanString(parsed.educationSummary, 300) || fallbackProfile.educationSummary,
-      ),
-      preferredRoles:
-        cleanStringArray(parsed.preferredRoles, 8).length > 0
-          ? cleanStringArray(parsed.preferredRoles, 8)
-          : fallbackProfile.preferredRoles,
-      source: "gemini",
-      readable: true,
+      profile: {
+        summary: redactContactDetails(cleanString(parsed.summary, 500) || fallbackProfile.summary),
+        skills: mergedSkills.length > 0 ? mergedSkills : fallbackProfile.skills,
+        experienceSummary: redactContactDetails(cleanString(parsed.experienceSummary, 400) || fallbackProfile.experienceSummary),
+        educationSummary: redactContactDetails(cleanString(parsed.educationSummary, 300) || fallbackProfile.educationSummary),
+        preferredRoles: roles.length > 0 ? roles : fallbackProfile.preferredRoles,
+        source: "gemini",
+        readable: true,
+      },
     };
-  } catch {
-    // shortcut: fallback to local PDF skill engine when Gemini API is unreachable or quota-limited
-    return null;
+  } catch (error) {
+    console.warn(`[gemini] ${model} gave an answer that is not the expected JSON: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`);
+    return { issue: "badOutput" };
   }
 }
 
@@ -189,7 +208,9 @@ export async function analyzeResumeAction(formData: FormData): Promise<CvAnalysi
 
   const text = await readPdfText(pdfBytes);
   const localProfile = analyzeCvText(text);
-  const profile = (await tryGeminiAnalysis(text, localProfile)) ?? localProfile;
+  const outcome = await tryGeminiAnalysis(text, localProfile);
+  const profile = "profile" in outcome ? outcome.profile : localProfile;
+  const aiIssue = "issue" in outcome ? outcome.issue : undefined;
 
   // Keep the result, so JobFinder matches against it without reading the PDF again.
   if (targetResumeId !== "ephemeral") {
@@ -199,7 +220,7 @@ export async function analyzeResumeAction(formData: FormData): Promise<CvAnalysi
     revalidatePath("/applications/new");
   }
 
-  return { ok: true, resumeId: targetResumeId, resumeName: targetResumeName, profile };
+  return { ok: true, resumeId: targetResumeId, resumeName: targetResumeName, profile, aiIssue };
 }
 
 /**

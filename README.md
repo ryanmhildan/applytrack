@@ -195,7 +195,7 @@ Buka [http://localhost:3000](http://localhost:3000).
 | `EMAIL_FROM` | | Alamat pengirim di domain yang sudah diverifikasi di Resend. |
 | `CRON_SECRET` | | Rahasia untuk memanggil `/api/cron/reminders`. |
 | `GEMINI_API_KEY` | | API key [Google AI Studio](https://aistudio.google.com/apikey) untuk analisis CV. Tanpa ini, skill dicocokkan secara lokal. |
-| `GEMINI_MODEL` | | Model Gemini yang dipakai. Default `gemini-2.5-flash`. |
+| `GEMINI_MODEL` | | Model Gemini yang dipakai. Default `gemini-3.5-flash-lite`. Bila Gemini gagal (key ditolak, model tidak ada, kuota habis), alasannya tampil di hasil analisis dan tercatat di log server dengan awalan `[gemini]`. |
 
 Membuat `SESSION_SECRET` acak:
 

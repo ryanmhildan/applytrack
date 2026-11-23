@@ -11,7 +11,7 @@ import {
   type DragEvent,
 } from "react";
 import Link from "next/link";
-import { analyzeResumeAction } from "@/actions/jobfinder";
+import { analyzeResumeAction, type GeminiIssue } from "@/actions/jobfinder";
 import { deleteResume, uploadResume } from "@/actions/resumes";
 import type { CVProfile } from "@/lib/jobfinder";
 import type { PlanId } from "@/lib/plans";
@@ -457,6 +457,8 @@ export function ResumeAiAnalyzerCard({
   const [activeResult, setActiveResult] = useState<{
     resumeName: string;
     profile: CVProfile;
+    /** Set when Gemini was asked for but could not be used, so the local result is shown instead. */
+    aiIssue?: GeminiIssue;
   } | null>(() => (resumes[0] ? { resumeName: resumes[0].name, profile: resumes[0].initialProfile } : null));
   const [pending, startTransition] = useTransition();
   const cvDropdownRef = useRef<HTMLDivElement>(null);
@@ -515,7 +517,7 @@ export function ResumeAiAnalyzerCard({
         setError(res.error);
         return;
       }
-      setActiveResult({ resumeName: res.resumeName, profile: res.profile });
+      setActiveResult({ resumeName: res.resumeName, profile: res.profile, aiIssue: res.aiIssue });
       setDroppedFile(null);
     });
   }
@@ -668,6 +670,12 @@ export function ResumeAiAnalyzerCard({
                   {copy.analyzedBadge(activeResult.profile.source ?? "local")}
                 </span>
               </div>
+
+              {activeResult.aiIssue && (
+                <p role="status" className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
+                  {copy.aiIssue[activeResult.aiIssue]}
+                </p>
+              )}
 
               {activeResult.profile.readable === false ? (
                 <p role="status" className="rounded-lg bg-surface-muted px-3 py-2.5 text-sm text-ink-secondary">
