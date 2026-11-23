@@ -44,7 +44,7 @@ export default async function Home() {
   const { t } = await getI18n();
   const l = t.landing;
   return (
-    <div className="flex flex-1 flex-col overflow-x-clip pb-16 md:pb-0">
+    <div className="flex flex-1 flex-col overflow-x-clip pb-16 lg:pb-0">
       <SiteHeader l={l} />
       <main className="flex-1">
         <Hero l={l} />
@@ -64,12 +64,13 @@ export default async function Home() {
 function SiteHeader({ l }: { l: L }) {
   return (
     <FloatingPillHeader logoHref="/" logoLabel="ApplyTrack">
-      <nav aria-label={l.pageNav} className="mx-auto hidden items-center gap-1 text-sm md:flex">
+      {/* Section links from lg up; below that they live in the bottom tab bar, so the pill never runs out of room. */}
+      <nav aria-label={l.pageNav} className="mx-auto hidden items-center gap-1 text-sm lg:flex">
         {navItems(l).map((n) => (
           <a
             key={n.href}
             href={n.href}
-            className="rounded-full px-3.5 py-1.5 text-ink-secondary transition hover:bg-surface-muted hover:text-ink-strong"
+            className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-ink-secondary transition hover:bg-surface-muted hover:text-ink-strong"
           >
             {n.label}
           </a>
@@ -99,7 +100,7 @@ function LandingBottomTabBar({ l }: { l: L }) {
   return (
     <nav
       aria-label={l.pageNav}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-surface/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-surface/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5">
         {navItems(l).map((n) => (

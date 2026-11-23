@@ -134,7 +134,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 
 - **Bahasa Inggris dan Indonesia**, serta **mode terang dan gelap**. Pilihan disimpan di cookie supaya server langsung merender bahasa dan tema yang tepat tanpa kedipan. Tanpa pilihan, tema mengikuti pengaturan sistem.
 - **Animasi yang terukur:** count-up KPI, grafik yang tumbuh, logo job board yang mengorbit di halaman masuk, latar interaktif yang mengikuti kursor, dan footer *curtain reveal*. Semuanya berhenti saat pengguna mengaktifkan *reduce motion*.
-- **Navigasi melayang.** Di desktop, menu berada di header berbentuk pil yang mengecil saat halaman di-scroll. Di ponsel, menu pindah ke tab bar di bawah layar supaya mudah dijangkau dengan satu tangan.
+- **Navigasi melayang.** Di desktop, menu berada di header berbentuk pil yang selalu terlihat dan sedikit lebih tegas saat halaman di-scroll. Di ponsel, menu pindah ke tab bar di bawah layar supaya mudah dijangkau dengan satu tangan.
 - **Responsif** dari ponsel sampai desktop, tanpa scroll horizontal di ponsel.
 
 ## Tech stack

@@ -56,7 +56,7 @@ export function PricingPlans() {
         </span>
       </div>
 
-      <div className="mt-14 grid items-stretch gap-6 lg:grid-cols-3 lg:gap-4">
+      <div className="mt-14 grid items-stretch gap-6 md:grid-cols-3 md:gap-4">
         {PLANS.map((id) => {
           const info = PLAN_INFO[id];
           const featured = id === FEATURED;
@@ -68,7 +68,7 @@ export function PricingPlans() {
                 <div aria-hidden className="absolute -inset-3 -z-10 rounded-[1.75rem] bg-gradient-to-br from-accent/20 to-status-applied/10 blur-2xl" />
               )}
               <div
-                className={`card flex h-full flex-col p-8 text-left transition-shadow ${
+                className={`card flex h-full flex-col p-6 text-left transition-shadow lg:p-8 ${
                   featured ? "border-accent/50 ring-1 ring-accent/30" : "hover:shadow-lg"
                 }`}
               >
@@ -80,13 +80,13 @@ export function PricingPlans() {
                 </div>
                 <p className="mt-1 text-sm text-ink-secondary">{t.plans.info[id].tagline}</p>
 
-                <p className="mt-8 flex items-baseline gap-1">
-                  <span className="text-4xl font-semibold tracking-tight tabular-nums text-ink-strong sm:text-5xl">
+                <p className="mt-8 flex flex-wrap items-baseline gap-x-1">
+                  <span className="text-4xl font-semibold tracking-tight tabular-nums text-ink-strong sm:text-5xl md:text-3xl lg:text-5xl">
                     <AnimatedPrice value={price} />
                   </span>
                   <span className="text-sm text-ink-muted">{p.perMonth}</span>
                 </p>
-                <p className="mt-2 h-5 text-sm text-ink-muted">
+                <p className="mt-2 min-h-5 text-sm text-ink-muted">
                   {free ? p.freeForever : yearly ? p.billedYearly(rupiah.format(price * 12)) : p.billedMonthly}
                 </p>
 

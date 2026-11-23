@@ -64,6 +64,29 @@ export function JobFinderExplorer({
   const [selectedJobTypes, setSelectedJobTypes] = useState<string[]>([]);
   const [experienceLevel, setExperienceLevel] = useState<ExperienceFilter>("all");
   const [salaryRange, setSalaryRange] = useState<SalaryRangeFilter>("all");
+  // Whether the desktop search bar is stuck under the header: then the strip above it is
+  // covered with the page background, so cards don't scroll past in the gap.
+  const searchBarRef = useRef<HTMLDivElement>(null);
+  const [searchStuck, setSearchStuck] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    function check() {
+      frame = 0;
+      const el = searchBarRef.current;
+      setSearchStuck(Boolean(el && window.matchMedia("(min-width: 64rem)").matches && el.getBoundingClientRect().top <= 64.5));
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
   const [customSalaryMinInput, setCustomSalaryMinInput] = useState("");
   const [customSalaryMaxInput, setCustomSalaryMaxInput] = useState("");
   const [salaryDropdownOpen, setSalaryDropdownOpen] = useState(false);
@@ -503,9 +526,10 @@ export function JobFinderExplorer({
         </div>
       </div>
 
-      {/* Top Search & Multi-Location Bar (Sticky below floating pill navbar) */}
-      <div className="sticky top-16 z-20 pt-2">
-        <div className="card bg-surface/75 p-4 backdrop-blur-md sm:p-5">
+      {/* Search bar: stays under the floating header on desktop. On phones it scrolls away, since three stacked fields would cover most of the screen. */}
+      <div ref={searchBarRef} className="relative z-20 lg:sticky lg:top-16 lg:pt-2">
+        {searchStuck && <div aria-hidden className="page-backdrop absolute inset-x-0 -top-16 h-[4.75rem]" />}
+        <div className="card relative bg-surface/95 p-4 backdrop-blur-md sm:p-5">
           <div className="grid gap-3 md:grid-cols-12">
             {/* Keyword Search with `/` shortcut & Command Palette */}
             <div className="relative md:col-span-5" ref={searchBoxRef}>
@@ -959,9 +983,9 @@ export function JobFinderExplorer({
 
         {/* Center Listings Column */}
         <div className={mode === "full" ? "space-y-4 lg:col-span-9" : "space-y-4"}>
-          {/* Tabs Bar & Quick Type Pills (Sticky with glass transparency) */}
-          <div className="sticky top-[9.75rem] z-10 flex flex-wrap items-center justify-between gap-2 py-1">
-            <div className="inline-flex rounded-xl border border-line/80 bg-surface/70 p-1 shadow-soft backdrop-blur-md" role="tablist">
+          {/* Tabs and quick type pills. Not sticky: a second floating bar let the cards show through the gap under the search bar. */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-xl border border-line/80 bg-surface p-1 shadow-soft" role="tablist">
               {(
                 [
                   { id: "all", label: copy.tabs.all(allCount) },

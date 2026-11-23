@@ -299,6 +299,15 @@ body {
   }
 }
 
+/* The page's own background, pinned to the viewport like the body's, for bars that must hide what scrolls behind them. */
+@utility page-backdrop {
+  background:
+    radial-gradient(1200px 420px at 15% -10%, var(--page-glow-a), transparent 70%),
+    radial-gradient(900px 380px at 100% 0%, var(--page-glow-b), transparent 70%),
+    var(--color-page);
+  background-attachment: fixed;
+}
+
 @utility card {
   @apply rounded-2xl border border-line/80 bg-surface shadow-soft;
 }

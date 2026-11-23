@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/i18n/client";
 
 export type NavIconName = "dashboard" | "board" | "jobs" | "calendar" | "resumes";
@@ -100,9 +100,9 @@ export function NewApplicationNavButton({
 }
 
 /**
- * Centered Floating Pill Navbar with backdrop blur (`bg-surface/80 backdrop-blur-md`).
- * When scrolled past 32px, it shrinks in the center to display only the app logo/icon,
- * and smoothly expands again when hovered or focused.
+ * Centered floating pill header with a backdrop blur. It keeps its size and its
+ * links at all times; once the page scrolls, it turns a little more solid and
+ * casts a stronger shadow so it reads as floating above the content.
  */
 export function FloatingPillHeader({
   logoHref = "/dashboard",
@@ -114,94 +114,36 @@ export function FloatingPillHeader({
   children: React.ReactNode;
 }) {
   const [scrolled, setScrolled] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const pillRef = useRef<HTMLDivElement>(null);
-  const leaveTimerRef = useRef<number | null>(null);
-  const pathname = usePathname();
-  const [lastPath, setLastPath] = useState(pathname);
-  if (lastPath !== pathname) {
-    setLastPath(pathname);
-    setFocused(false);
-    setHovered(false);
-  }
-
-  const collapsed = scrolled && !hovered && !focused;
 
   useEffect(() => {
-    let ticking = false;
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(() => {
-        const y = window.scrollY;
-        // Release linger focus on a clicked nav link when the user scrolls
-        const activeEl = document.activeElement as HTMLElement | null;
-        if (activeEl && pillRef.current?.contains(activeEl)) {
-          activeEl.blur();
-          setFocused(false);
-        }
-        // Hysteresis dead-zone (24px..48px) prevents jitter when scrolling near the threshold
-        setScrolled((prev) => (prev ? y > 24 : y > 48));
-        ticking = false;
-      });
-    }
-    onScroll();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setScrolled(window.scrollY > 8);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
-      if (leaveTimerRef.current) window.clearTimeout(leaveTimerRef.current);
     };
   }, []);
-
-  function handleMouseEnter() {
-    if (leaveTimerRef.current) {
-      window.clearTimeout(leaveTimerRef.current);
-      leaveTimerRef.current = null;
-    }
-    setHovered(true);
-  }
-
-  function handleMouseLeave() {
-    leaveTimerRef.current = window.setTimeout(() => {
-      setHovered(false);
-    }, 110);
-  }
 
   return (
     <header className="pointer-events-none sticky top-3 z-30 flex justify-center px-3 sm:px-6">
       <div
-        ref={pillRef}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        onFocusCapture={(e) => {
-          // Only lock expansion on keyboard focus (:focus-visible), not pointer clicks
-          const target = e.target as HTMLElement | null;
-          if (target?.matches?.(":focus-visible")) {
-            setFocused(true);
-          }
-        }}
-        onBlurCapture={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-            setFocused(false);
-          }
-        }}
-        className={`pointer-events-auto relative flex h-13 w-full items-center rounded-full border border-line/80 bg-surface/80 shadow-lift backdrop-blur-md transition-[max-width,padding,transform,box-shadow,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[max-width,transform] ${
-          collapsed
-            ? "max-w-13 scale-95 px-2.5"
-            : "max-w-5xl scale-100 px-3 sm:px-4"
+        className={`pointer-events-auto relative flex h-13 w-full max-w-5xl items-center rounded-full border px-3 backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-300 sm:px-4 ${
+          scrolled ? "border-line bg-surface/92 shadow-lift" : "border-line/70 bg-surface/75 shadow-soft"
         }`}
       >
         <Link
           href={logoHref}
-          aria-label={logoLabel}
-          className="flex shrink-0 items-center font-semibold tracking-tight text-ink-strong"
+          className="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight text-ink-strong"
         >
-          <span
-            className={`flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-ink shadow-soft transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              collapsed ? "scale-105" : "scale-100"
-            }`}
-          >
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-ink shadow-soft">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -216,33 +158,10 @@ export function FloatingPillHeader({
               <path d="M9 3v18M15 3v18M5.5 7.5h1.5M11 7.5h2M11 11.5h2M17 7.5h1.5" />
             </svg>
           </span>
-          <span
-            className={`grid transition-[grid-template-columns,opacity,margin] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              collapsed
-                ? "ml-0 grid-cols-[0fr] opacity-0"
-                : "ml-2.5 grid-cols-[1fr] opacity-100"
-            }`}
-          >
-            <span className="overflow-hidden whitespace-nowrap">{logoLabel}</span>
-          </span>
+          <span className="whitespace-nowrap max-[359px]:sr-only">{logoLabel}</span>
         </Link>
 
-        <div
-          aria-hidden={collapsed || undefined}
-          className={`grid flex-1 transition-[grid-template-columns,opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            collapsed
-              ? "pointer-events-none grid-cols-[0fr] scale-95 overflow-hidden opacity-0"
-              : "grid-cols-[1fr] scale-100 overflow-visible opacity-100 delay-75"
-          }`}
-        >
-          <div
-            className={`flex min-w-0 items-center justify-between gap-2 pl-2 sm:pl-4 ${
-              collapsed ? "overflow-hidden" : "overflow-visible"
-            }`}
-          >
-            {children}
-          </div>
-        </div>
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-2 pl-2 sm:pl-4">{children}</div>
       </div>
     </header>
   );
