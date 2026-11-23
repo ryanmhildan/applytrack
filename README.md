@@ -17,7 +17,7 @@ Board Kanban, timeline aktivitas, dan dashboard insight dalam satu aplikasi web 
 
 <br />
 
-<img src="docs/screenshots/dashboard.png" alt="Dashboard ApplyTrack: KPI lamaran, grafik per minggu, pipeline, interview mendatang, dan pengingat follow-up" width="900" />
+<img src="docs/screenshots/dashboard.png" alt="Dashboard ApplyTrack: kalender aktivitas, KPI lamaran, grafik per minggu, pipeline, interview mendatang, dan pengingat follow-up" width="900" />
 
 </div>
 
@@ -57,18 +57,28 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
     <td align="center"><b>Pengingat email harian</b>: interview hari ini dan besok, serta follow-up yang jatuh tempo.</td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/jobs.png" alt="JobFinder: daftar lowongan dengan filter dan skor kecocokan skill CV" /></td>
+    <td><img src="docs/screenshots/resume-analyzer.png" alt="Analisis CV: skill yang terbaca dan posisi yang cocok" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>JobFinder</b>: saring lowongan contoh per lokasi, gaji, dan level, lengkap dengan skor kecocokan CV.</td>
+    <td align="center"><b>Analisis CV</b>: baca skill dari PDF, dengan email dan nomor HP disensor.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/board-palette.png" alt="Palet pencarian board yang terbuka setelah menekan garis miring" /></td>
+    <td><img src="docs/screenshots/dashboard-dark.png" alt="Dashboard dalam mode gelap" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Palet perintah board</b>: tekan <kbd>/</kbd> atau <kbd>Ctrl</kbd>+<kbd>K</kbd>, lalu pilih perusahaan, posisi, sumber, atau lokasi.</td>
+    <td align="center"><b>Mode gelap</b>, tersedia di semua halaman.</td>
+  </tr>
+  <tr>
     <td><img src="docs/screenshots/landing.png" alt="Landing page ApplyTrack" /></td>
     <td><img src="docs/screenshots/login.png" alt="Halaman masuk dengan logo job board yang mengorbit" /></td>
   </tr>
   <tr>
     <td align="center"><b>Landing page</b> dengan pratinjau produk interaktif.</td>
     <td align="center"><b>Halaman masuk</b>: email/password atau Google.</td>
-  </tr>
-  <tr>
-    <td colspan="2"><img src="docs/screenshots/dashboard-dark.png" alt="Dashboard dalam mode gelap" /></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><b>Mode gelap</b>, tersedia di semua halaman.</td>
   </tr>
 </table>
 
@@ -77,7 +87,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
   &nbsp;&nbsp;
   <img src="docs/screenshots/board-mobile.png" alt="Board di ponsel dengan tab status" width="260" />
 </p>
-<p align="center"><b>Di ponsel</b>, board berubah menjadi tab status sehingga tidak perlu menggeser layar ke samping.</p>
+<p align="center"><b>Di ponsel</b>, menu pindah ke tab bar di bawah layar, dan board berubah menjadi tab status sehingga tidak perlu menggeser layar ke samping.</p>
 
 ## Fitur
 
@@ -96,11 +106,17 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Kalender interview.** Tampilan bulanan semua jadwal interview beserta agenda bulan itu. Setiap interview bisa ditambahkan ke Google Calendar dengan satu klik atau diunduh sebagai file `.ics` (Outlook, Apple Calendar). Semua interview mendatang juga bisa diekspor sekaligus.
 - **Zona waktu per pengguna.** Zona waktu dideteksi otomatis dari browser (WIB, WITA, WIT, atau zona mana pun di dunia) dan bisa diganti di Pengaturan. Jam interview di form, dashboard, kalender, dan email pengingat, termasuk arti "hari ini" dan "besok", mengikuti zona itu, sementara database tetap menyimpan UTC. Akun demo bersama dikunci di WIB.
 - **Timeline aktivitas.** Lamaran dibuat, status berubah, catatan ditambah, interview dijadwalkan: semuanya tercatat.
-- **Pencarian** lamaran langsung dari board.
+- **Pencarian dan palet perintah di board.** Tekan `/` atau `Ctrl`+`K` untuk membuka kotak pencarian beserta saran perusahaan, posisi, sumber, dan lokasi dari kartu yang ada.
+- **Tombol kembali yang mengikuti asal halaman.** Form lamaran baru kembali ke halaman tempat pengguna datang (`?from=/dashboard`, `/jobs`, `/calendar`, …), dengan path yang dibatasi ke situs sendiri.
+
+### JobFinder dan analisis CV (Plus dan Pro)
+
+- **JobFinder** (`/jobs`): katalog lowongan contoh yang bisa disaring berdasarkan kata kunci, 38 provinsi, jenis pekerjaan, rentang gaji, level pengalaman, dan platform (JobStreet, Glints, LinkedIn, Indeed). Setiap lowongan diberi skor kecocokan skill terhadap CV yang dipilih, dan bisa disimpan ke board sebagai *Wishlist* atau *Applied* dengan satu klik tanpa menduplikasi lamaran yang sudah ada. Katalog yang sama muncul di bawah form lamaran baru untuk mengisi form secara otomatis. Katalog ini masih berupa data contoh yang ditulis di [`src/lib/jobfinder.ts`](src/lib/jobfinder.ts), bukan lowongan langsung dari job board.
+- **Analisis CV** di halaman *CV*: pilih CV tersimpan atau tarik-lepas PDF baru, lalu skill, ringkasan, dan posisi yang cocok dibaca dari isinya. File dicek dulu di browser (tanda tangan `%PDF-` dan batas 2 MB) sebelum diunggah. Analisis hanya berjalan setelah pengguna menyetujui pemrosesan, dan email serta nomor HP disensor sebelum teks diproses. Bila `GEMINI_API_KEY` diisi, teks yang sudah disensor dikirim ke Google Gemini; tanpa itu, skill dicocokkan secara lokal.
 
 ### Insight
 
-- **Dashboard:** total lamaran, *response rate*, *interview rate*, jumlah offer, grafik lamaran per minggu, dan distribusi pipeline.
+- **Dashboard:** kalender aktivitas beberapa bulan terakhir (satu kotak per hari, makin terang makin sibuk) di samping jumlah lamaran minggu ini dan interview, lalu total lamaran, *response rate*, *interview rate*, jumlah offer, grafik lamaran per minggu, dan distribusi pipeline.
 - **Job board yang paling sering membalas:** response rate, interview rate, dan offer per sumber lowongan (LinkedIn, Glints, JobStreet, referral, website perusahaan, dan lainnya), dikenali dari isian sumber atau link lowongan. Sumber dengan kurang dari 5 lamaran terkirim ditandai "data masih sedikit" dan tidak dibandingkan. Semua paket melihat satu kalimat insight tentang sumber terbaik; tabel lengkapnya untuk Plus dan Pro.
 - **Interview mendatang** dan **pengingat follow-up** untuk lamaran *Applied* yang belum ada kabar (default 14 hari, bisa diatur per akun).
 - **Pengingat email harian** sekitar pukul 07.00 WIB: interview hari ini dan besok, serta lamaran yang baru jatuh tempo follow-up (lalu diulang seminggu sekali, bukan setiap hari). Email hanya dikirim kalau ada yang perlu diingatkan, dalam bahasa yang dipakai pengguna, dengan link berhenti langganan satu klik. Bisa dimatikan atau dites dari Pengaturan. Pengingat WhatsApp untuk Plus dan Pro menyusul.
@@ -112,12 +128,13 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Cek password bocor** lewat [Have I Been Pwned](https://haveibeenpwned.com/Passwords) saat daftar dan ganti password. Hanya 5 karakter awal hash SHA-1 yang dikirim (*k-anonymity*). Jika layanan tidak bisa dihubungi, pendaftaran tetap jalan.
 - **Keluar dari semua perangkat.** Setiap token sesi membawa versi sesi pengguna. Menaikkan versi itu, lewat tombol di Pengaturan atau saat ganti password, langsung membatalkan semua sesi lama.
 - **Profil dan pengaturan:** foto profil (dipotong 256×256 dan di-encode ulang ke WebP dengan `sharp`, atau memakai foto Google), ganti nama, buat atau ganti password, dan hapus akun.
-- **Paket Free / Plus / Pro** dengan batas 30 / 200 / tanpa batas lamaran, ditampilkan di landing page dengan pilihan tagihan bulanan atau tahunan (hemat 20%). Harga dan batas diatur di [`src/lib/plans.ts`](src/lib/plans.ts). Pembayaran belum tersedia, jadi paket hanya bisa diganti di mode development.
+- **Paket Free / Plus / Pro** dengan batas 30 / 200 / tanpa batas lamaran, ditampilkan di landing page dengan pilihan tagihan bulanan atau tahunan (hemat 20%). Harga dan batas diatur di [`src/lib/plans.ts`](src/lib/plans.ts). Setiap paket punya halaman sendiri (`/plans`) yang merinci isinya. Pembayaran belum tersedia, jadi paket hanya bisa diganti di mode development.
 
 ### Pengalaman pengguna
 
 - **Bahasa Inggris dan Indonesia**, serta **mode terang dan gelap**. Pilihan disimpan di cookie supaya server langsung merender bahasa dan tema yang tepat tanpa kedipan. Tanpa pilihan, tema mengikuti pengaturan sistem.
 - **Animasi yang terukur:** count-up KPI, grafik yang tumbuh, logo job board yang mengorbit di halaman masuk, latar interaktif yang mengikuti kursor, dan footer *curtain reveal*. Semuanya berhenti saat pengguna mengaktifkan *reduce motion*.
+- **Navigasi melayang.** Di desktop, menu berada di header berbentuk pil yang mengecil saat halaman di-scroll. Di ponsel, menu pindah ke tab bar di bawah layar supaya mudah dijangkau dengan satu tangan.
 - **Responsif** dari ponsel sampai desktop, tanpa scroll horizontal di ponsel.
 
 ## Tech stack
@@ -131,6 +148,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 | Validasi | [Zod 4](https://zod.dev), dijalankan di server |
 | Autentikasi | `bcryptjs`, JWT dengan [`jose`](https://github.com/panva/jose), Google OAuth 2.0 + PKCE |
 | Gambar | [`sharp`](https://sharp.pixelplumbing.com) |
+| AI (opsional) | [Google Gemini API](https://ai.google.dev) untuk analisis CV |
 | Testing | [Vitest](https://vitest.dev) |
 | CI | GitHub Actions: lint, typecheck, test, migrate, build |
 
@@ -175,6 +193,8 @@ Buka [http://localhost:3000](http://localhost:3000).
 | `RESEND_API_KEY` | | API key [Resend](https://resend.com) untuk mengirim pengingat email. Tanpa ini, email dicetak ke log server saat development. |
 | `EMAIL_FROM` | | Alamat pengirim di domain yang sudah diverifikasi di Resend. |
 | `CRON_SECRET` | | Rahasia untuk memanggil `/api/cron/reminders`. |
+| `GEMINI_API_KEY` | | API key [Google AI Studio](https://aistudio.google.com/apikey) untuk analisis CV. Tanpa ini, skill dicocokkan secara lokal. |
+| `GEMINI_MODEL` | | Model Gemini yang dipakai. Default `gemini-2.5-flash`. |
 
 Membuat `SESSION_SECRET` acak:
 
@@ -222,7 +242,7 @@ Akun Google digabung otomatis dengan akun password yang memakai email sama, asal
 src/
 ├── app/
 │   ├── (auth)/              # /login, /signup
-│   ├── (app)/               # halaman yang wajib login: dashboard, board, applications, profile, settings
+│   ├── (app)/               # halaman yang wajib login: dashboard, board, jobs, calendar, resumes, applications, plans, profile, settings
 │   ├── auth/google/         # route handler login Google (redirect + callback)
 │   └── page.tsx             # landing page
 ├── actions/                 # Server Actions, satu-satunya jalur mutasi data
@@ -235,6 +255,8 @@ src/
 │   ├── plans.ts             # paket akun dan batasnya
 │   ├── source-insights.ts   # statistik per job board (murni, mudah dites)
 │   ├── resumes.ts           # validasi PDF, nama unduhan, statistik per CV
+│   ├── jobfinder.ts         # katalog lowongan contoh, filter, baca skill dari PDF, sensor data pribadi
+│   ├── activity-heatmap.ts  # kalender aktivitas dashboard (murni, mudah dites)
 │   ├── job-sources.ts       # pengenalan job board dari URL lowongan
 │   ├── job-import.ts        # baca detail lowongan dari HTML (JSON-LD, og:title)
 │   ├── job-fetch.ts         # ambil halaman lowongan dengan aman (anti-SSRF, retry)
@@ -287,6 +309,8 @@ Unit test mencakup:
 - Pengenalan sumber lowongan, paket akun, dan kelengkapan kamus EN/ID
 - Salin-tempel halaman JobStreet, jadwal pengingat (hari WIB, follow-up mingguan), isi email dan link berhenti langganan
 - Insight per job board, validasi file CV, nama unduhan yang aman, dan batas impor per akun
+- Kalender aktivitas (minggu mulai Senin, zona waktu pengguna, streak terpanjang)
+- JobFinder: filter lowongan, skor kecocokan skill, dan sensor email serta nomor HP
 
 Test end-to-end (Playwright, memakai Chrome yang terpasang):
 
