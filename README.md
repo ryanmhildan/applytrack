@@ -124,14 +124,14 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 ### Akun dan keamanan
 
 - **Autentikasi** dengan email dan password (bcrypt) atau **Google** (OAuth + PKCE), menggunakan sesi JWT di cookie `httpOnly`.
-- **Pembatasan percobaan login.** Setelah 5 kali gagal, email dikunci selama 15 menit. Ada juga batas 20 kali gagal per alamat IP. Penghitungnya disimpan di database, jadi tetap berlaku di banyak instance server.
+- **Pembatasan percobaan login.** Setelah 5 kali gagal, email dikunci selama 15 menit. Ada juga batas 20 kali gagal per alamat IP. Password salah saat mengganti password atau email di Pengaturan ikut dihitung, jadi menebak password lewat Pengaturan tidak lebih mudah daripada lewat halaman masuk. Penghitungnya disimpan di database, jadi tetap berlaku di banyak instance server.
 - **Cek password bocor** lewat [Have I Been Pwned](https://haveibeenpwned.com/Passwords) saat daftar dan ganti password. Hanya 5 karakter awal hash SHA-1 yang dikirim (*k-anonymity*). Jika layanan tidak bisa dihubungi, pendaftaran tetap jalan.
 - **Lupa password.** Link reset dikirim lewat email, berlaku 30 menit dan hanya sekali pakai. Jawaban formulirnya sama untuk email terdaftar maupun tidak, jadi tidak bisa dipakai untuk mengecek siapa yang punya akun. Permintaan dibatasi 3 kali per email dan 10 kali per alamat IP dalam 15 menit. Setelah password baru disimpan, pengguna langsung masuk dan semua sesi lain berakhir.
 - **Verifikasi email.** Setelah daftar, link verifikasi (berlaku 24 jam) dikirim ke email. Akun langsung bisa dipakai; banner di atas aplikasi mengingatkan sampai email terverifikasi, dan link bisa dikirim ulang sekali per menit. Database hanya menyimpan hash SHA-256 dari setiap token. Link di email memakai `APP_URL` (atau domain produksi Vercel), bukan header request, supaya tidak bisa dibelokkan ke situs lain.
 - **Akun Google digabung dengan aman.** Login Google ke email yang sudah punya akun password akan menggabungkan keduanya. Kalau email akun password itu belum pernah diverifikasi, password-nya dihapus dan semua sesinya diakhiri, karena bisa saja dibuat orang lain yang mendaftar memakai email tersebut.
 - **Ganti email dari Pengaturan.** Email baru hanya dipakai setelah link konfirmasi yang dikirim ke alamat itu dibuka (berlaku 60 menit, sekali pakai). Akun yang punya password harus memasukkan password saat ini, dan tebakan yang salah ikut dihitung dalam batas percobaan login. Selama menunggu, perubahan bisa dibatalkan. Setelah diganti, alamat lama menerima pemberitahuan, dan link reset atau verifikasi yang dikirim ke sana tidak berlaku lagi.
 - **Keluar dari semua perangkat.** Setiap token sesi membawa versi sesi pengguna. Menaikkan versi itu, lewat tombol di Pengaturan atau saat ganti password, langsung membatalkan semua sesi lama.
-- **Profil dan pengaturan:** foto profil (dipotong 256×256 dan di-encode ulang ke WebP dengan `sharp`, atau memakai foto Google), ganti nama, buat atau ganti password, dan hapus akun.
+- **Profil dan pengaturan:** foto profil (dipotong 256×256 dan di-encode ulang ke WebP dengan `sharp`, atau memakai foto Google), ganti nama, ganti email, buat atau ganti password, dan hapus akun.
 - **Paket Free / Plus / Pro** dengan batas 30 / 200 / tanpa batas lamaran, ditampilkan di landing page dengan pilihan tagihan bulanan atau tahunan (hemat 20%). Harga dan batas diatur di [`src/lib/plans.ts`](src/lib/plans.ts). Setiap paket punya halaman sendiri (`/plans`) yang merinci isinya. Pembayaran belum tersedia, jadi paket diganti di mode development atau dengan `npm run db:set-plan`.
 
 ### Pengalaman pengguna
@@ -247,9 +247,11 @@ Akun Google digabung otomatis dengan akun password yang memakai email sama, asal
 ```
 src/
 ├── app/
-│   ├── (auth)/              # /login, /signup
+│   ├── (auth)/              # /login, /signup, /forgot-password, /reset-password, /email-verified
 │   ├── (app)/               # halaman yang wajib login: dashboard, board, jobs, calendar, resumes, applications, plans, profile, settings
 │   ├── auth/google/         # route handler login Google (redirect + callback)
+│   ├── verify-email/        # route handler link verifikasi email
+│   ├── confirm-email-change/ # route handler link konfirmasi email baru
 │   └── page.tsx             # landing page
 ├── actions/                 # Server Actions, satu-satunya jalur mutasi data
 ├── components/              # komponen UI (board, form, avatar, ...)
@@ -288,7 +290,7 @@ src/
 │   └── db.ts                # Prisma client
 └── proxy.ts                 # redirect cepat berbasis cookie (Next.js 16 Proxy)
 prisma/
-├── schema.prisma            # User, Application, Activity, Resume, AuthToken, LoginThrottle
+├── schema.prisma            # User, Avatar, Application, Activity, Resume, ResumeFile, AuthToken, LoginThrottle
 ├── migrations/
 └── seed.ts                  # data demo
 ```
@@ -315,7 +317,7 @@ Unit test mencakup:
 - Pemindahan dan pengurutan kartu board (antar kolom, dalam kolom yang sama, index di luar batas)
 - Validasi form (field kosong, konversi angka/tanggal, rentang gaji, link `javascript:`)
 - Token sesi (round-trip, secret salah, token kedaluwarsa atau dimodifikasi, secret lemah, token lama tanpa versi)
-- Link reset dan verifikasi (token acak, hanya hash yang disimpan, masa berlaku, jeda kirim ulang) dan isi email-nya (link di HTML dan teks, nama di-escape)
+- Link reset, verifikasi, dan ganti email (token acak, hanya hash yang disimpan, masa berlaku, jeda kirim ulang) dan isi email-nya (link di HTML dan teks, nama di-escape, pemberitahuan ke alamat lama tanpa tautan)
 - Pembatasan login (batas gagal, durasi kunci, jendela waktu baru) dan cek password bocor (hanya prefix hash yang dikirim, fail-open)
 - Login Google (URL otorisasi dengan state/nonce/PKCE, cookie transaksi, redirect URI)
 - Impor lowongan (JSON-LD, judul halaman, konversi gaji) dan pemblokiran alamat privat
@@ -357,5 +359,6 @@ Setiap push ke `main` dan setiap pull request menjalankan lint, typecheck, unit 
 
 - [x] Lupa password dan verifikasi email
 - [x] Ganti email dengan konfirmasi ke alamat baru
+- [ ] Unduh semua data akun (lamaran, catatan, CV)
 - [ ] Pengingat lewat WhatsApp (Plus dan Pro)
 - [ ] Pembayaran untuk paket Plus dan Pro
