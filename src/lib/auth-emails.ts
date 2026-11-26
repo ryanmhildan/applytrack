@@ -1,0 +1,46 @@
+// The password reset and email verification emails. Pure: copy and link in, email out.
+import type { Dictionary } from "@/i18n/dictionaries";
+
+type Copy = Dictionary["authEmail"];
+export type AuthEmailKind = "reset" | "verify";
+
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+/** A one-button email in the same plain layout as the daily reminder. */
+export function buildAuthEmail(kind: AuthEmailKind, input: { copy: Copy; name: string; url: string }) {
+  const { copy, name, url } = input;
+  const c = kind === "reset" ? copy.reset : copy.verify;
+
+  const text = [
+    copy.greeting(name),
+    "",
+    c.intro,
+    "",
+    `${c.button}: ${url}`,
+    "",
+    c.expiry,
+    c.ignore,
+    "",
+    "--",
+    copy.footer,
+  ].join("\n");
+
+  const html =
+    `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0f172a">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">` +
+    `<tr><td>` +
+    `<p style="margin:0 0 20px;font-weight:700;font-size:16px">ApplyTrack</p>` +
+    `<p style="margin:0 0 4px">${escapeHtml(copy.greeting(name))}</p>` +
+    `<p style="margin:0 0 24px;color:#334155">${escapeHtml(c.intro)}</p>` +
+    `<a href="${escapeHtml(url)}" style="display:inline-block;background:#0e5e9e;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">${escapeHtml(c.button)}</a>` +
+    `<p style="margin:24px 0 4px;font-size:13px;color:#475569">${escapeHtml(c.expiry)}</p>` +
+    `<p style="margin:0 0 16px;font-size:13px;color:#475569">${escapeHtml(c.ignore)}</p>` +
+    `<p style="margin:0;font-size:12px;color:#64748b;word-break:break-all">${escapeHtml(copy.linkFallback)} ${escapeHtml(url)}</p>` +
+    `</td></tr></table>` +
+    `<p style="margin:16px 0 0;font-size:12px;color:#64748b">${escapeHtml(copy.footer)}</p>` +
+    `</td></tr></table></body></html>`;
+
+  return { subject: c.subject, text, html };
+}

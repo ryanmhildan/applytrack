@@ -17,6 +17,9 @@ const en = {
     plans: "Plan",
     login: "Sign in",
     signup: "Sign up",
+    forgotPassword: "Forgot password",
+    resetPassword: "Set a new password",
+    emailVerified: "Email verification",
   },
 
   common: {
@@ -230,6 +233,41 @@ const en = {
     emailTaken: "This email is already registered.",
     tooManyAttempts: (minutes: number) =>
       `Too many failed sign-in attempts. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+    forgotLink: "Forgot password?",
+    backToLogin: "Back to sign in",
+    forgot: {
+      title: "Forgot your password?",
+      subtitle: "Enter the email you signed up with and we'll send you a link to set a new password.",
+      button: "Send reset link",
+      sent: (email: string) =>
+        `If ${email} has an ApplyTrack account, a reset link is on its way. It works for 30 minutes. Check your spam folder if it doesn't arrive.`,
+      tooMany: (minutes: number) => `Too many reset requests. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+    },
+    reset: {
+      title: "Set a new password",
+      subtitle: (email: string) => `For ${email}. You'll be signed in afterwards, and signed out on every other device.`,
+      newPassword: "New password",
+      confirmPassword: "Repeat new password",
+      hint: "At least 8 characters, with a letter and a number.",
+      button: "Save and sign in",
+      invalidTitle: "This link no longer works",
+      invalid: "The reset link has expired or was already used.",
+      requestNew: "Request a new link",
+    },
+    verify: {
+      banner: (email: string) => `Verify your email: we sent a link to ${email}. Reminder emails start once it's verified.`,
+      resend: "Send the link again",
+      sent: (email: string) => `New link sent to ${email}.`,
+      wait: (seconds: number) => `Wait ${seconds} seconds before sending another link.`,
+      failed: "The email could not be sent. Please try again later.",
+      already: "Your email is already verified.",
+      doneTitle: "Email verified",
+      doneBody: "Thanks. Daily reminder emails can now reach you.",
+      invalidTitle: "This link no longer works",
+      invalidBody: "The verification link has expired or was already used. Sign in and send a new one from the banner at the top.",
+      toDashboard: "Go to dashboard",
+      toLogin: "Sign in",
+    },
     googleErrors: {
       google_cancelled: "Google sign-in was cancelled.",
       google_failed: "Google sign-in failed. Please try again.",
@@ -446,6 +484,7 @@ const en = {
     sendingTest: "Sending…",
     testSent: (email: string) => `Test email sent to ${email}.`,
     testTooSoon: "Wait a minute before sending another test email.",
+    verifyFirst: "Verify your email first: use the link we sent you, or send it again from the banner at the top.",
     testFailed: "The test email couldn't be sent. Try again later.",
     whatsapp: "WhatsApp reminders",
     whatsappSoon: "Coming soon for Plus and Pro",
@@ -847,6 +886,26 @@ const en = {
           "CV comparison: which version gets the furthest",
         ],
       },
+    },
+  },
+
+  authEmail: {
+    greeting: (name: string) => `Hi ${name},`,
+    footer: "ApplyTrack · Track every job application in one place.",
+    linkFallback: "If the button doesn't work, copy this link into your browser:",
+    reset: {
+      subject: "Reset your ApplyTrack password",
+      intro: "Someone asked to reset the password for your ApplyTrack account. Use the button below to set a new one.",
+      button: "Set a new password",
+      expiry: "The link works once, for 30 minutes.",
+      ignore: "Didn't ask for this? Ignore this email: your password stays the same.",
+    },
+    verify: {
+      subject: "Verify your email for ApplyTrack",
+      intro: "Confirm this is your email address, so ApplyTrack can send you interview and follow-up reminders.",
+      button: "Verify email",
+      expiry: "The link works once, for 24 hours.",
+      ignore: "Didn't sign up for ApplyTrack? Ignore this email and nothing will be sent to you again.",
     },
   },
 

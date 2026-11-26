@@ -13,6 +13,8 @@ export default async function globalTeardown() {
     const ids = rows.map((r) => r.id);
     if (!ids.length) return;
     await client.query(`DELETE FROM "LoginThrottle" WHERE key = ANY($1)`, [ids.map((id) => `import:${id}`)]);
+    // Reset-request counters for the test emails, and for the local address the tests come from.
+    await client.query(`DELETE FROM "LoginThrottle" WHERE key LIKE 'reset:e2e-%' OR key IN ('reset:nobody-here@example.test', 'reset-ip:unknown', 'reset-ip:::1', 'reset-ip:127.0.0.1')`);
     await client.query(`DELETE FROM "User" WHERE id = ANY($1)`, [ids]);
   } finally {
     await client.end();

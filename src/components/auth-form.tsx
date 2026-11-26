@@ -118,8 +118,13 @@ export function AuthForm({ mode, notice, next }: { mode: "login" | "signup"; not
         {state?.errors?.email && <p className="field-error">{state.errors.email[0]}</p>}
       </div>
       <div>
-        <Reveal i={6 + o} className="w-fit">
+        <Reveal i={6 + o} className="flex items-baseline justify-between gap-3">
           <label htmlFor="password" className="label">{t.auth.password}</label>
+          {!isSignup && (
+            <Link href="/forgot-password" className="text-xs font-medium text-accent-ink underline-offset-4 hover:underline">
+              {t.auth.forgotLink}
+            </Link>
+          )}
         </Reveal>
         <Reveal i={7 + o}>
           <Spotlight>

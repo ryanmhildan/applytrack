@@ -105,8 +105,13 @@ export async function sendDailyReminders(baseUrl: string, now = new Date()): Pro
   const today = jakartaDate(now);
   const summary: RunSummary = { checked: 0, sent: 0, nothingToSend: 0, failed: 0 };
   const users = await db.user.findMany({
-    // The shared demo account's address is not a real inbox.
-    where: { emailReminders: true, email: { not: DEMO_EMAIL }, OR: [{ reminderSentOn: null }, { reminderSentOn: { not: today } }] },
+    // The shared demo account's address is not a real inbox, and an unverified one may not be the user's.
+    where: {
+      emailReminders: true,
+      emailVerifiedAt: { not: null },
+      email: { not: DEMO_EMAIL },
+      OR: [{ reminderSentOn: null }, { reminderSentOn: { not: today } }],
+    },
     select: USER_FIELDS,
   });
 

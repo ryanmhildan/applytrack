@@ -1,5 +1,6 @@
 // The four selling features: import, reminders, job board insights, CV versions.
 import { expect, test, type Page } from "@playwright/test";
+import { markEmailVerified } from "./db";
 import { addApplication, pdfBytes, signUp } from "./helpers";
 
 const JOBSTREET_PAGE = [
@@ -56,7 +57,9 @@ test("internal addresses are never fetched by the link import", async ({ page })
 });
 
 test("reminder settings: switch off and on, and send a test email", async ({ page }) => {
-  await signUp(page);
+  const account = await signUp(page);
+  // Reminders only go to a verified address.
+  await markEmailVerified(account.email);
   await page.goto("/settings");
   const toggle = page.locator('input[name="emailReminders"]');
   await expect(toggle).toBeChecked();

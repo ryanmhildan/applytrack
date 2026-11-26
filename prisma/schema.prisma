@@ -51,7 +51,11 @@ model User {
   sessionVersion Int         @default(0)
   // Profile photo from Google, used when no photo was uploaded.
   googlePicture String?
+  // When the user proved they own `email` (verification link, password reset, or Google). Null until then:
+  // no reminder emails, and signing in with Google drops a password set before the address was proven.
+  emailVerifiedAt DateTime?
   avatar       Avatar?
+  authTokens   AuthToken[]
   createdAt    DateTime      @default(now())
   applications Application[]
   resumes      Resume[]
@@ -142,4 +146,23 @@ model ResumeFile {
   resumeId String @id
   resume   Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
   data     Bytes
+}
+
+enum AuthTokenPurpose {
+  RESET_PASSWORD
+  VERIFY_EMAIL
+}
+
+// One-time links sent by email. Only a SHA-256 hash of the token is stored, so a
+// database leak does not hand out working links.
+model AuthToken {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   AuthTokenPurpose
+  tokenHash String           @unique
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+
+  @@index([userId, purpose])
 }

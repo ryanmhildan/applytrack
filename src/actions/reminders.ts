@@ -27,6 +27,8 @@ export async function sendReminderTest(): Promise<FormState> {
   const [user, { t, locale }] = await Promise.all([requireUser(), getI18n()]);
   // demo@applytrack.dev is not a real inbox.
   if (isDemoAccount(user.email)) return { message: t.settings.demoLocked };
+  // Until the address is verified it may belong to someone else: send them nothing.
+  if (!user.emailVerifiedAt) return { message: t.reminders.verifyFirst };
   // Claim the cooldown first, so double clicks and scripts can't send a burst.
   const claimed = await db.user.updateMany({
     where: { id: user.id, OR: [{ reminderTestAt: null }, { reminderTestAt: { lt: new Date(Date.now() - TEST_COOLDOWN_MS) } }] },

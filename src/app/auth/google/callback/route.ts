@@ -56,11 +56,23 @@ async function findOrCreateUser({ googleId, email, name, picture }: GoogleProfil
   }
 
   // Same (Google-verified) email as an existing password account: link them.
-  const byEmail = await db.user.findUnique({ where: { email }, select });
+  const byEmail = await db.user.findUnique({ where: { email }, select: { ...select, emailVerifiedAt: true } });
   if (byEmail) {
-    await db.user.update({ where: { id: byEmail.id }, data: { googleId, googlePicture: picture } });
-    return byEmail;
+    // Google just proved who owns this address. If the password account never did,
+    // its password may have been set by someone else (signing up with an address
+    // that isn't theirs): drop it and end its sessions, so only the owner gets in.
+    const unproven = !byEmail.emailVerifiedAt;
+    return db.user.update({
+      where: { id: byEmail.id },
+      data: {
+        googleId,
+        googlePicture: picture,
+        emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date(),
+        ...(unproven && { passwordHash: null, sessionVersion: { increment: 1 } }),
+      },
+      select,
+    });
   }
 
-  return db.user.create({ data: { name, email, googleId, googlePicture: picture }, select });
+  return db.user.create({ data: { name, email, googleId, googlePicture: picture, emailVerifiedAt: new Date() }, select });
 }

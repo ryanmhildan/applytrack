@@ -2,7 +2,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { db } from "./db";
-import { EMAIL_RULE, IMPORT_RULE, IP_RULE, lockRemaining, recordFailure, type ThrottleRule } from "./rate-limit";
+import { EMAIL_RULE, IMPORT_RULE, IP_RULE, RESET_EMAIL_RULE, RESET_IP_RULE, lockRemaining, recordFailure, type ThrottleRule } from "./rate-limit";
 
 type Key = { key: string; rule: ThrottleRule };
 
@@ -49,6 +49,27 @@ export async function takeImportSlot(userId: string) {
   const next = recordFailure(current, IMPORT_RULE, now);
   await db.loginThrottle.upsert({ where: { key }, create: { key, ...next }, update: next });
   return true;
+}
+
+/**
+ * Counts one password reset request against the email and the address, whether or
+ * not the account exists (so the limit says nothing about which emails are registered).
+ * Returns the milliseconds to wait when over the limit, 0 when the request may go ahead.
+ */
+export async function takeResetSlot(email: string) {
+  const keys: Key[] = [
+    { key: `reset:${email.toLowerCase()}`, rule: RESET_EMAIL_RULE },
+    { key: `reset-ip:${await clientIp()}`, rule: RESET_IP_RULE },
+  ];
+  const now = new Date();
+  const rows = await db.loginThrottle.findMany({ where: { key: { in: keys.map((k) => k.key) } } });
+  const wait = Math.max(0, ...rows.map((r) => lockRemaining(r, now)));
+  if (wait > 0) return wait;
+  for (const { key, rule } of keys) {
+    const next = recordFailure(rows.find((r) => r.key === key) ?? null, rule, now);
+    await db.loginThrottle.upsert({ where: { key }, create: { key, ...next }, update: next });
+  }
+  return 0;
 }
 
 /** A successful sign-in clears the account's counter (the address counter keeps running). */

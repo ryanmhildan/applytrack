@@ -52,6 +52,12 @@ export function createSchemas(t: Dictionary = en) {
     })
     .refine((x) => x.newPassword === x.confirmPassword, { path: ["confirmPassword"], error: v.passwordMismatch });
 
+  const ForgotPasswordSchema = z.object({ email: emailField });
+
+  const ResetPasswordSchema = z
+    .object({ token: z.string(), newPassword, confirmPassword: z.string() })
+    .refine((x) => x.newPassword === x.confirmPassword, { path: ["confirmPassword"], error: v.passwordMismatch });
+
   const LoginSchema = z.object({
     email: emailField,
     password: z.string().min(1, { error: v.passwordRequired }),
@@ -88,7 +94,7 @@ export function createSchemas(t: Dictionary = en) {
     scheduledAt: z.preprocess((value) => parseLocalDateTime(value), z.date({ error: v.date })),
   });
 
-  return { SignupSchema, ProfileSchema, PreferencesSchema, PasswordSchema, LoginSchema, ApplicationSchema, NoteSchema, InterviewSchema };
+  return { SignupSchema, ProfileSchema, PreferencesSchema, PasswordSchema, LoginSchema, ForgotPasswordSchema, ResetPasswordSchema, ApplicationSchema, NoteSchema, InterviewSchema };
 }
 
 // English-message schemas, used by unit tests.

@@ -9,6 +9,7 @@ import {
 import { UserMenu } from "@/components/user-menu";
 import { Preferences } from "@/components/preferences";
 import { TimeZoneSync } from "@/components/time-zone";
+import { VerifyEmailBanner } from "@/components/verify-email-banner";
 import { isDemoAccount } from "@/lib/demo";
 import { getI18n } from "@/i18n/server";
 
@@ -35,6 +36,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <UserMenu name={user.name} email={user.email} avatarSrc={avatarUrl(user)} plan={user.plan} />
         </div>
       </FloatingPillHeader>
+      {!user.emailVerifiedAt && !isDemoAccount(user.email) && <VerifyEmailBanner email={user.email} />}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-10 lg:pb-10">
         {children}
       </main>

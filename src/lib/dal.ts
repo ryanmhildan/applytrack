@@ -21,6 +21,7 @@ export const requireUser = cache(async () => {
       plan: true,
       sessionVersion: true,
       googlePicture: true,
+      emailVerifiedAt: true,
       avatar: { select: { updatedAt: true } },
     },
   });
