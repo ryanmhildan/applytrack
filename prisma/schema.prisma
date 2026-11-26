@@ -79,26 +79,27 @@ model Avatar {
 }
 
 model Application {
-  id         String     @id @default(cuid())
-  userId     String
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  company    String
-  role       String
-  location   String?
-  jobUrl     String?
-  source     String?
-  salaryMin  Int?
-  salaryMax  Int?
-  status     Status     @default(WISHLIST)
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     String
+  role        String
+  location    String?
+  jobUrl      String?
+  source      String?
+  salaryMin   Int?
+  salaryMax   Int?
+  status      Status       @default(WISHLIST)
   // Order of the card inside its board column (lower = higher up).
-  position   Int        @default(0)
-  appliedAt  DateTime?
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-  activities Activity[]
+  position    Int          @default(0)
+  appliedAt   DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  activities  Activity[]
   // The CV version sent with this application. Deleting the CV keeps the application.
-  resumeId   String?
-  resume     Resume?    @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  resumeId    String?
+  resume      Resume?      @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  coverLetter CoverLetter?
 
   @@index([userId, status, position])
   @@index([resumeId])
@@ -168,4 +169,19 @@ model AuthToken {
   createdAt DateTime         @default(now())
 
   @@index([userId, purpose])
+}
+
+// The cover letter for one application, written by Gemini from the chosen CV and
+// then edited freely by the user. Kept apart from Application so editing the
+// letter never touches the application fields or its updatedAt.
+model CoverLetter {
+  applicationId  String      @id
+  application    Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  // "id" or "en": the language the letter was written in.
+  language       String
+  // The job ad pasted by the user, reused when the letter is written again.
+  jobDescription String?
+  body           String
+  generatedAt    DateTime
+  updatedAt      DateTime    @updatedAt
 }

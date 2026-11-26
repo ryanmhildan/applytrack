@@ -42,3 +42,13 @@ export async function markEmailVerified(email: string) {
 export async function setPlan(email: string, plan: "FREE" | "PLUS" | "PRO") {
   await withClient((client) => client.query(`UPDATE "User" SET plan = $2 WHERE email = $1`, [email, plan]));
 }
+
+/** A saved cover letter for the application, as if Gemini had written it. */
+export async function insertCoverLetter(applicationId: string, body: string) {
+  await withClient((client) =>
+    client.query(
+      `INSERT INTO "CoverLetter" ("applicationId", language, body, "generatedAt", "updatedAt") VALUES ($1, 'en', $2, now(), now())`,
+      [applicationId, body],
+    ),
+  );
+}

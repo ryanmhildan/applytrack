@@ -8,6 +8,7 @@ import { PLAN_INFO, canAddApplication, canAddResume } from "@/lib/plans";
 import { RESUME_MAX_BYTES, checkResumeFile, resumeDisplayName } from "@/lib/resumes";
 import { CURATED_JOBS, analyzeCvText, redactContactDetails, type CVProfile } from "@/lib/jobfinder";
 import { readPdfText } from "@/lib/pdf-text";
+import { askGemini, geminiConfigured, type GeminiIssue } from "@/lib/gemini";
 import { getI18n } from "@/i18n/server";
 
 export type CvAnalysisResult =
@@ -31,92 +32,37 @@ function cleanStringArray(value: unknown, maxItems: number) {
     .slice(0, maxItems);
 }
 
-/** Stable model used when GEMINI_MODEL is not set. Google's replacement for gemini-2.5-flash. */
-const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+export type { GeminiIssue };
 
-/** Why a Gemini analysis did not happen, so the page can say so instead of quietly using the local result. */
-export type GeminiIssue = "unconfigured" | "noText" | "rejected" | "model" | "quota" | "unavailable" | "badOutput";
-
-type GeminiOutcome = { profile: CVProfile } | { issue: GeminiIssue };
-
-function issueFromStatus(status: number): GeminiIssue {
-  if (status === 400 || status === 401 || status === 403) return "rejected";
-  if (status === 404) return "model";
-  if (status === 429) return "quota";
-  return "unavailable";
-}
+type GeminiAnalysis = { profile: CVProfile } | { issue: GeminiIssue };
 
 /**
  * Asks Google Gemini to analyze the CV text (contact details redacted first).
- * Every failure is logged with Google's reason (never the key) and returned as an
- * issue, so the caller keeps the local result and can tell the user why.
+ * Any failure comes back as an issue, so the caller keeps the local result and can tell the user why.
  */
-async function tryGeminiAnalysis(rawText: string, fallbackProfile: CVProfile): Promise<GeminiOutcome> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return { issue: "unconfigured" };
-
-  const model = (process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL).replace(/^models\//, "");
-  if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
-    console.warn("[gemini] GEMINI_MODEL is not a valid model id");
-    return { issue: "model" };
-  }
-
+async function tryGeminiAnalysis(rawText: string, fallbackProfile: CVProfile): Promise<GeminiAnalysis> {
+  if (!geminiConfigured()) return { issue: "unconfigured" };
   const sanitized = redactContactDetails(rawText).slice(0, 25_000);
   if (sanitized.length < 40) return { issue: "noText" };
 
-  let response: Response;
-  try {
-    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: [
-                  "Analyze this sanitized resume and return only a JSON object with keys:",
-                  "summary (concise career summary), skills (array of explicit technical & domain skills),",
-                  "experienceSummary (brief experience summary),",
-                  "educationSummary (brief education summary),",
-                  "preferredRoles (array of plausible role titles based only on the resume).",
-                  "Do not include personal identifiers, email addresses, or phone numbers.",
-                  "Resume text:",
-                  sanitized,
-                ].join("\n"),
-              },
-            ],
-          },
-        ],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
-      }),
-      signal: AbortSignal.timeout(30_000),
-    });
-  } catch (error) {
-    console.warn(`[gemini] request to ${model} failed: ${error instanceof Error ? error.name : "error"}`);
-    return { issue: "unavailable" };
-  }
-
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: { status?: string; message?: string } } | null;
-    console.warn(`[gemini] ${model} answered ${response.status} ${body?.error?.status ?? ""}: ${(body?.error?.message ?? "").slice(0, 300)}`);
-    return { issue: issueFromStatus(response.status) };
-  }
+  const answer = await askGemini(
+    [
+      "Analyze this sanitized resume and return only a JSON object with keys:",
+      "summary (concise career summary), skills (array of explicit technical & domain skills),",
+      "experienceSummary (brief experience summary),",
+      "educationSummary (brief education summary),",
+      "preferredRoles (array of plausible role titles based only on the resume).",
+      "Do not include personal identifiers, email addresses, or phone numbers.",
+      "Resume text:",
+      sanitized,
+    ].join("\n"),
+    { json: true },
+  );
+  if ("issue" in answer) return answer;
 
   try {
-    const result = (await response.json()) as {
-      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
-    };
-    const output = (result.candidates?.[0]?.content?.parts ?? [])
-      .filter((part) => !part.thought)
-      .map((part) => part.text || "")
-      .join("")
-      .trim()
-      // Some models still wrap JSON in a markdown fence.
-      .replace(/^```(?:json)?\s*|\s*```$/g, "");
-    if (!output) throw new Error("empty answer");
-
-    const parsed = JSON.parse(output) as Record<string, unknown>;
+    // Some models still wrap JSON in a markdown fence.
+    const parsed = JSON.parse(answer.text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as Record<string, unknown>;
     const aiSkills = cleanStringArray(parsed.skills, 30);
     const mergedSkills = [...new Set([...aiSkills, ...fallbackProfile.skills])].slice(0, 25);
     const roles = cleanStringArray(parsed.preferredRoles, 8);
@@ -133,7 +79,7 @@ async function tryGeminiAnalysis(rawText: string, fallbackProfile: CVProfile): P
       },
     };
   } catch (error) {
-    console.warn(`[gemini] ${model} gave an answer that is not the expected JSON: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`);
+    console.warn(`[gemini] answer is not the expected JSON: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`);
     return { issue: "badOutput" };
   }
 }

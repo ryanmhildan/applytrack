@@ -25,6 +25,9 @@ export const IP_RULE: ThrottleRule = { maxFailures: 20, windowMs: 15 * MINUTE, l
 /** Per account: 30 link imports in 10 minutes, so the server can't be used as a fetching proxy. */
 export const IMPORT_RULE: ThrottleRule = { maxFailures: 30, windowMs: 10 * MINUTE, lockMs: 10 * MINUTE };
 
+/** Per account: 15 AI cover letters an hour, so one account can't use up the shared Gemini quota. */
+export const COVER_LETTER_RULE: ThrottleRule = { maxFailures: 15, windowMs: 60 * MINUTE, lockMs: 60 * MINUTE };
+
 /** Per email: 3 password reset emails in 15 minutes, so nobody's inbox can be flooded through the form. */
 export const RESET_EMAIL_RULE: ThrottleRule = { maxFailures: 3, windowMs: 15 * MINUTE, lockMs: 15 * MINUTE };
 /** Per network address: 10 reset requests in 15 minutes, across any emails. */

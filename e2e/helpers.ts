@@ -48,9 +48,9 @@ export async function addApplication(
   return page.url();
 }
 
-/** A tiny valid one-page PDF. */
-export function pdfBytes(text = "E2E CV") {
-  const content = `BT /F1 24 Tf 72 760 Td (${text}) Tj ET`;
+/** A tiny valid one-page PDF; a smaller font fits a longer line on the page. */
+export function pdfBytes(text = "E2E CV", fontSize = 24) {
+  const content = `BT /F1 ${fontSize} Tf 72 760 Td (${text}) Tj ET`;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

@@ -2,7 +2,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { db } from "./db";
-import { EMAIL_RULE, IMPORT_RULE, IP_RULE, RESET_EMAIL_RULE, RESET_IP_RULE, lockRemaining, recordFailure, type ThrottleRule } from "./rate-limit";
+import { COVER_LETTER_RULE, EMAIL_RULE, IMPORT_RULE, IP_RULE, RESET_EMAIL_RULE, RESET_IP_RULE, lockRemaining, recordFailure, type ThrottleRule } from "./rate-limit";
 
 type Key = { key: string; rule: ThrottleRule };
 
@@ -42,13 +42,23 @@ export async function recordLoginFailure(email: string) {
  * user is over IMPORT_RULE; the counter shares the table with sign-in throttling.
  */
 export async function takeImportSlot(userId: string) {
-  const key = `import:${userId}`;
+  return (await takeSlot(`import:${userId}`, IMPORT_RULE)) === 0;
+}
+
+/** Counts one AI cover letter for the user. Returns the milliseconds to wait when over COVER_LETTER_RULE, 0 when it may go ahead. */
+export function takeCoverLetterSlot(userId: string) {
+  return takeSlot(`cover:${userId}`, COVER_LETTER_RULE);
+}
+
+/** Counts one use against a rule; once over it, counts nothing and returns how long the lock lasts. */
+async function takeSlot(key: string, rule: ThrottleRule) {
   const now = new Date();
   const current = await db.loginThrottle.findUnique({ where: { key } });
-  if (lockRemaining(current, now) > 0) return false;
-  const next = recordFailure(current, IMPORT_RULE, now);
+  const locked = lockRemaining(current, now);
+  if (locked > 0) return locked;
+  const next = recordFailure(current, rule, now);
   await db.loginThrottle.upsert({ where: { key }, create: { key, ...next }, update: next });
-  return true;
+  return 0;
 }
 
 /**

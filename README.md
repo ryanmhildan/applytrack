@@ -109,10 +109,11 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Pencarian dan palet perintah di board.** Tekan `/` atau `Ctrl`+`K` untuk membuka kotak pencarian beserta saran perusahaan, posisi, sumber, dan lokasi dari kartu yang ada.
 - **Tombol kembali yang mengikuti asal halaman.** Form lamaran baru kembali ke halaman tempat pengguna datang (`?from=/dashboard`, `/jobs`, `/calendar`, …), dengan path yang dibatasi ke situs sendiri.
 
-### JobFinder dan analisis CV (Plus dan Pro)
+### JobFinder, analisis CV, dan surat lamaran (Plus dan Pro)
 
 - **JobFinder** (`/jobs`): katalog lowongan contoh yang bisa disaring berdasarkan kata kunci, 38 provinsi, jenis pekerjaan, rentang gaji, level pengalaman, dan platform (JobStreet, Glints, LinkedIn, Indeed). Setiap lowongan diberi skor kecocokan skill terhadap CV yang dipilih, dan bisa disimpan ke board sebagai *Wishlist* atau *Applied* dengan satu klik tanpa menduplikasi lamaran yang sudah ada. Katalog yang sama muncul di bawah form lamaran baru untuk mengisi form secara otomatis. Katalog ini **data contoh** yang ditulis di [`src/lib/jobfinder.ts`](src/lib/jobfinder.ts), dan halamannya mengatakan begitu: nama perusahaannya fiktif, gajinya perkiraan, dan tidak ada tanggal posting. Setiap kartu menautkan ke pencarian posisi yang sama di JobStreet, Glints, LinkedIn, atau Indeed, supaya pengguna bisa menemukan lowongan asli lalu menambahkannya lewat impor link.
 - **Analisis CV** di halaman *CV*: pilih CV tersimpan atau tarik-lepas PDF baru, lalu skill, ringkasan, dan posisi yang cocok dibaca dari isinya. Teks PDF dibaca dengan [PDF.js](https://mozilla.github.io/pdf.js/) (lewat `unpdf`), jadi PDF terkompresi dari Word, Google Docs, dan Canva ikut terbaca. CV hasil scan yang hanya berisi gambar diberi tahu apa adanya, tanpa skill tebakan. Hasilnya disimpan di database saat CV diunggah atau dianalisis, sehingga halaman CV dan JobFinder tidak perlu memuat ulang file PDF. File dicek dulu di browser (tanda tangan `%PDF-` dan batas 2 MB) sebelum diunggah. Analisis hanya berjalan setelah pengguna menyetujui pemrosesan, dan email serta nomor HP disensor sebelum teks diproses. Bila Gemini aktif, teks persetujuannya menyebut bahwa teks CV dikirim ke Google. PDF yang diunggah di sini hanya disimpan ke daftar CV kalau pengguna mencentang pilihannya (dan batas paket masih cukup); selain itu file hanya dianalisis. Bila `GEMINI_API_KEY` diisi, teks yang sudah disensor dikirim ke Google Gemini; tanpa itu, skill dicocokkan secara lokal.
+- **Surat lamaran dengan AI** di halaman detail lamaran: pilih CV untuk lamaran itu, bahasa surat (Indonesia atau Inggris), dan boleh tempel deskripsi lowongannya. Gemini membaca teks CV (email dan nomor HP disensor dulu) lalu menulis surat 250–350 kata yang hanya memakai fakta dari CV, tanpa mengarang pengalaman atau angka. Surat disimpan per lamaran dan bisa diedit, disalin, atau diunduh sebagai `.txt`. CV yang dipilih ikut dipasang ke lamaran tersebut. Surat hanya ditulis setelah pengguna menyetujui pengiriman CV ke Google, dan dibatasi 15 surat per jam per akun supaya kuota Gemini tidak dihabiskan satu akun. Fitur ini butuh `GEMINI_API_KEY`; tanpa itu, kartunya menjelaskan bahwa penulisan dengan AI belum aktif.
 
 ### Insight
 
@@ -198,8 +199,8 @@ Buka [http://localhost:3000](http://localhost:3000).
 | `RESEND_API_KEY` | | API key [Resend](https://resend.com) untuk mengirim pengingat email. Tanpa ini, email dicetak ke log server saat development. |
 | `EMAIL_FROM` | | Alamat pengirim di domain yang sudah diverifikasi di Resend. |
 | `CRON_SECRET` | | Rahasia untuk memanggil `/api/cron/reminders`. |
-| `GEMINI_API_KEY` | | API key [Google AI Studio](https://aistudio.google.com/apikey) untuk analisis CV. Tanpa ini, skill dicocokkan secara lokal. |
-| `GEMINI_MODEL` | | Model Gemini yang dipakai. Default `gemini-3.5-flash-lite`. Bila Gemini gagal (key ditolak, model tidak ada, kuota habis), alasannya tampil di hasil analisis dan tercatat di log server dengan awalan `[gemini]`. |
+| `GEMINI_API_KEY` | | API key [Google AI Studio](https://aistudio.google.com/apikey) untuk analisis CV dan surat lamaran. Tanpa ini, skill dicocokkan secara lokal dan surat lamaran tidak tersedia. |
+| `GEMINI_MODEL` | | Model Gemini yang dipakai. Default `gemini-3.5-flash-lite`. Bila Gemini gagal (key ditolak, model tidak ada, kuota habis), alasannya tampil di hasil analisis atau di kartu surat lamaran, dan tercatat di log server dengan awalan `[gemini]`. |
 
 Membuat `SESSION_SECRET` acak:
 
@@ -265,6 +266,8 @@ src/
 │   ├── resumes.ts           # validasi PDF, nama unduhan, statistik per CV
 │   ├── jobfinder.ts         # katalog lowongan contoh, filter, skill dari teks CV, sensor data pribadi
 │   ├── pdf-text.ts          # baca teks PDF (PDF.js lewat unpdf)
+│   ├── gemini.ts            # satu panggilan ke Google Gemini, dipakai analisis CV dan surat lamaran
+│   ├── cover-letter.ts      # prompt surat lamaran dan pembersihan hasilnya (murni, mudah dites)
 │   ├── resume-profile.ts    # simpan dan ambil hasil analisis per CV
 │   ├── activity-heatmap.ts  # kalender aktivitas dashboard (murni, mudah dites)
 │   ├── job-sources.ts       # pengenalan job board dari URL lowongan
@@ -290,7 +293,7 @@ src/
 │   └── db.ts                # Prisma client
 └── proxy.ts                 # redirect cepat berbasis cookie (Next.js 16 Proxy)
 prisma/
-├── schema.prisma            # User, Avatar, Application, Activity, Resume, ResumeFile, AuthToken, LoginThrottle
+├── schema.prisma            # User, Avatar, Application, Activity, CoverLetter, Resume, ResumeFile, AuthToken, LoginThrottle
 ├── migrations/
 └── seed.ts                  # data demo
 ```
@@ -326,6 +329,7 @@ Unit test mencakup:
 - Insight per job board, validasi file CV, nama unduhan yang aman, dan batas impor per akun
 - Kalender aktivitas (minggu mulai Senin, zona waktu pengguna, streak terpanjang)
 - JobFinder: filter lowongan, skor kecocokan skill, tautan pencarian per job board, dan sensor email serta nomor HP
+- Surat lamaran: isi prompt (data lowongan, bahasa, larangan mengarang fakta, instruksi di CV diabaikan), pembersihan markdown dan placeholder, serta nama file unduhan yang aman
 - Baca teks PDF terkompresi, CV tanpa teks tidak diberi skill tebakan, dan profil tersimpan yang rusak dianggap belum dianalisis
 
 Test end-to-end (Playwright, memakai Chrome yang terpasang):
@@ -342,6 +346,7 @@ Perintah ini menjalankan `next dev` di port 3100 bila belum ada server, lalu men
 - ganti email: password salah ditolak, email lama tetap dipakai sampai link dibuka, link hanya sekali pakai, perubahan bisa dibatalkan, lalu login memakai email baru;
 - JobFinder: label lowongan contoh, tautan pencarian ke job board, dan simpan ke board tanpa link lowongan palsu;
 - analisis CV: file unggahan hanya disimpan bila dicentang;
+- surat lamaran: terkunci di Free, penjelasan bila Gemini belum aktif, lalu edit, simpan, dan unduh surat;
 - password salah dan `?next=` ke situs luar;
 - halaman terlindungi, route cron, dan link unsubscribe palsu;
 - tambah, edit, dan validasi lamaran;
@@ -359,6 +364,7 @@ Setiap push ke `main` dan setiap pull request menjalankan lint, typecheck, unit 
 
 - [x] Lupa password dan verifikasi email
 - [x] Ganti email dengan konfirmasi ke alamat baru
+- [x] Surat lamaran dengan AI dari CV yang dipilih
 - [ ] Unduh semua data akun (lamaran, catatan, CV)
 - [ ] Pengingat lewat WhatsApp (Plus dan Pro)
 - [ ] Pembayaran untuk paket Plus dan Pro

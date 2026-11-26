@@ -9,6 +9,9 @@ import { DeleteButton, InterviewForm, NoteForm } from "@/components/activity-for
 import { getI18n } from "@/i18n/server";
 import { db } from "@/lib/db";
 import { zoneOf } from "@/lib/time-zone";
+import { geminiConfigured } from "@/lib/gemini";
+import { isLetterLanguage } from "@/lib/cover-letter";
+import { CoverLetterCard } from "@/components/cover-letter";
 
 export async function generateMetadata({ params }: PageProps<"/applications/[id]">): Promise<Metadata> {
   const [app, { t }] = await Promise.all([params.then((p) => getOwnedApplication(p.id)), getI18n()]);
@@ -26,7 +29,10 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
   const { id } = await params;
   const [app, user, { t, intl }] = await Promise.all([getOwnedApplication(id), requireUser(), getI18n()]);
   if (!app) notFound();
-  const resumes = await db.resume.findMany({ where: { userId: app.userId }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } });
+  const [resumes, letter] = await Promise.all([
+    db.resume.findMany({ where: { userId: app.userId }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
+    db.coverLetter.findUnique({ where: { applicationId: app.id }, select: { body: true, language: true, jobDescription: true, generatedAt: true } }),
+  ]);
   const fmt = new Intl.DateTimeFormat(intl, { dateStyle: "medium", timeStyle: "short", timeZone: zoneOf(user.timeZone) });
 
   const salary = formatSalary(app.salaryMin, app.salaryMax);
@@ -65,20 +71,39 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
         <DeleteButton id={app.id} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <section className="card p-6">
-          <h2 className="section-title mb-4">{t.application.details}</h2>
-          <ApplicationForm
-            version={app.updatedAt.toISOString()}
-            action={updateApplication.bind(null, app.id)}
+      <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_1fr]">
+        <div className="min-w-0 space-y-6">
+          <section className="card p-6">
+            <h2 className="section-title mb-4">{t.application.details}</h2>
+            <ApplicationForm
+              version={app.updatedAt.toISOString()}
+              action={updateApplication.bind(null, app.id)}
+              resumes={resumes}
+              submitLabel={t.application.saveChanges}
+              defaults={{
+                ...app,
+                appliedAt: app.appliedAt?.toISOString().slice(0, 10) ?? null,
+              }}
+            />
+          </section>
+
+          <CoverLetterCard
+            applicationId={app.id}
+            company={app.company}
+            locked={user.plan === "FREE"}
+            aiEnabled={geminiConfigured()}
             resumes={resumes}
-            submitLabel={t.application.saveChanges}
-            defaults={{
-              ...app,
-              appliedAt: app.appliedAt?.toISOString().slice(0, 10) ?? null,
-            }}
+            resumeId={app.resumeId}
+            initial={
+              letter && {
+                body: letter.body,
+                language: isLetterLanguage(letter.language) ? letter.language : "id",
+                jobDescription: letter.jobDescription,
+                generatedAt: letter.generatedAt.toISOString(),
+              }
+            }
           />
-        </section>
+        </div>
 
         <div className="space-y-6">
           <section className="card space-y-6 p-6">
