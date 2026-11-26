@@ -3,9 +3,11 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
+  cancelEmailChange,
   changePassword,
   changePlan,
   deleteAccount,
+  requestEmailChange,
   signOutEverywhere,
   updateAvatar,
   updatePreferences,
@@ -283,6 +285,67 @@ export function PreferencesForm({ followUpDays }: { followUpDays: number }) {
         <Saved state={state} />
       </div>
     </form>
+  );
+}
+
+/** Settings → Email: asks for the new address, then waits for its confirmation link. */
+export function EmailChangeForm({ email, pendingEmail, hasPassword }: { email: string; pendingEmail: string | null; hasPassword: boolean }) {
+  const [state, action, pending] = useActionState(requestEmailChange, undefined);
+  const [cancelState, cancelAction, cancelling] = useActionState(cancelEmailChange, undefined);
+  const { t } = useI18n();
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state?.ok) ref.current?.reset();
+  }, [state]);
+  // After a send or a cancel, the newer of the two messages is the one to show.
+  const notice = pendingEmail ? (state?.ok ? state.message : null) : cancelState?.ok ? cancelState.message : null;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-ink-secondary">
+        {t.settings.currentEmail}: <span className="font-medium text-ink-strong">{email}</span>
+      </p>
+      {pendingEmail && (
+        <form action={cancelAction} className="flex flex-col gap-3 rounded-xl border border-line bg-surface-muted px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p role="status" className="text-sm text-ink-secondary">{t.settings.emailPending(pendingEmail)}</p>
+          <button disabled={cancelling} className="btn-ghost shrink-0 px-3 py-1.5 text-sm">{t.settings.cancelEmailChange}</button>
+        </form>
+      )}
+      <form ref={ref} action={action} className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="newEmail" className="label">{t.settings.newEmail}</label>
+            <input
+              key={state?.values?.newEmail ?? ""}
+              id="newEmail"
+              name="newEmail"
+              type="email"
+              className="input"
+              autoComplete="email"
+              placeholder="you@example.com"
+              defaultValue={state?.values?.newEmail}
+              required
+            />
+            <FieldError state={state} name="newEmail" />
+          </div>
+          {hasPassword && (
+            <div>
+              <label htmlFor="emailCurrentPassword" className="label">{t.settings.currentPassword}</label>
+              <input id="emailCurrentPassword" name="currentPassword" type="password" className="input" autoComplete="current-password" aria-describedby="emailPasswordHint" required />
+              <p id="emailPasswordHint" className="mt-1 text-xs text-ink-muted">{t.settings.emailPasswordHint}</p>
+              <FieldError state={state} name="currentPassword" />
+            </div>
+          )}
+        </div>
+        {state?.message && !state.ok && (
+          <p role="alert" className="text-sm text-danger">{state.message}</p>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <button disabled={pending} className="btn-primary">{pending ? t.common.saving : t.settings.sendEmailLink}</button>
+          {notice && <p role="status" className="text-sm text-success">{notice}</p>}
+        </div>
+      </form>
+    </div>
   );
 }
 

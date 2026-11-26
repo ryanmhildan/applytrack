@@ -1,15 +1,16 @@
-// One-time links for password reset and email verification: the token rules,
+// One-time links for password reset, email verification and email changes: the token rules,
 // kept free of the database so they can be tested directly.
 import { createHash, randomBytes } from "node:crypto";
 
-export type AuthTokenPurpose = "RESET_PASSWORD" | "VERIFY_EMAIL";
+export type AuthTokenPurpose = "RESET_PASSWORD" | "VERIFY_EMAIL" | "CHANGE_EMAIL";
 
 const MINUTE = 60 * 1000;
 
-/** How long a link works. A reset link is short-lived; a verification link waits a day. */
+/** How long a link works. Links that hand over the account are short-lived; a verification link waits a day. */
 export const TOKEN_TTL_MS: Record<AuthTokenPurpose, number> = {
   RESET_PASSWORD: 30 * MINUTE,
   VERIFY_EMAIL: 24 * 60 * MINUTE,
+  CHANGE_EMAIL: 60 * MINUTE,
 };
 
 /** A new link may be sent this long after the previous one at the earliest. */

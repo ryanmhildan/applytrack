@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAuthEmail } from "./auth-emails";
+import { buildAuthEmail, buildEmailChangedNotice } from "./auth-emails";
 import en from "@/i18n/dictionaries/en";
 import id from "@/i18n/dictionaries/id";
 
@@ -20,5 +20,20 @@ describe("auth emails", () => {
     expect(email.html).not.toContain("<img");
     expect(email.html).toContain("&lt;img");
     expect(email.subject).toBe(id.authEmail.verify.subject);
+  });
+
+  it("send the email-change link with its own copy", () => {
+    const email = buildAuthEmail("change", { copy: en.authEmail, name: "Budi", url });
+    expect(email.subject).toBe(en.authEmail.change.subject);
+    expect(email.html).toContain(`href="${url}"`);
+    expect(email.text).toContain(en.authEmail.change.expiry);
+  });
+
+  it("tell the old address where the account went, with nothing to click", () => {
+    const notice = buildEmailChangedNotice({ copy: id.authEmail, name: "Budi", newEmail: "budi<baru>@example.com" });
+    expect(notice.subject).toBe(id.authEmail.changed.subject);
+    expect(notice.text).toContain("budi<baru>@example.com");
+    expect(notice.html).toContain("budi&lt;baru&gt;@example.com");
+    expect(notice.html).not.toContain("<a ");
   });
 });

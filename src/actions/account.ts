@@ -13,6 +13,29 @@ import { fieldErrors, formValues, type FormState } from "@/lib/validation";
 import { getI18n, getSchemas } from "@/i18n/server";
 import { isDemoAccount } from "@/lib/demo";
 import { isTimeZone } from "@/lib/time-zone";
+import { clearLoginFailures, loginLockRemaining, recordLoginFailure } from "@/lib/login-throttle";
+import { minutesLeft } from "@/lib/rate-limit";
+import { lastAuthTokenAt } from "@/lib/auth-token-store";
+import { resendWait } from "@/lib/auth-token";
+import { sendAuthLink } from "@/lib/auth-mail";
+import type { Dictionary } from "@/i18n/dictionaries";
+
+/**
+ * Checks the password typed to confirm a sensitive change. Wrong guesses count
+ * toward the same lock as the sign-in form, so Settings is no easier to guess through.
+ * Returns an error message, or null when the password is right.
+ */
+async function checkCurrentPassword(t: Dictionary, email: string, hash: string, typed: string | undefined) {
+  const locked = await loginLockRemaining(email);
+  if (locked > 0) return t.auth.tooManyAttempts(minutesLeft(locked));
+  if (await bcrypt.compare(typed ?? "", hash)) {
+    await clearLoginFailures(email);
+    return null;
+  }
+  await recordLoginFailure(email);
+  const nowLocked = await loginLockRemaining(email);
+  return nowLocked > 0 ? t.auth.tooManyAttempts(minutesLeft(nowLocked)) : t.settings.wrongPassword;
+}
 
 export async function updateProfile(_: FormState, formData: FormData): Promise<FormState> {
   const [user, { t, ProfileSchema }] = await Promise.all([requireUser(), getSchemas()]);
@@ -70,8 +93,8 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
 
   const { passwordHash } = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
   if (passwordHash) {
-    const valid = await bcrypt.compare(parsed.data.currentPassword ?? "", passwordHash);
-    if (!valid) return { errors: { currentPassword: [t.settings.wrongPassword] } };
+    const wrong = await checkCurrentPassword(t, user.email, passwordHash, parsed.data.currentPassword);
+    if (wrong) return { errors: { currentPassword: [wrong] } };
   }
   if (await isPwnedPassword(parsed.data.newPassword)) {
     return { errors: { newPassword: [t.validation.passwordBreached] } };
@@ -86,6 +109,48 @@ export async function changePassword(_: FormState, formData: FormData): Promise<
   await createSession(user.id, sessionVersion);
   revalidatePath("/settings");
   return { ok: true, message: passwordHash ? t.settings.passwordChanged : t.settings.passwordCreated };
+}
+
+/**
+ * First step of an email change: emails a confirmation link to the new address.
+ * The account keeps its current email until that link is opened (/confirm-email-change),
+ * so a typo can't lock anyone out and nobody can claim an address they don't read.
+ */
+export async function requestEmailChange(_: FormState, formData: FormData): Promise<FormState> {
+  const [user, { t, EmailChangeSchema }] = await Promise.all([requireUser(), getSchemas()]);
+  if (isDemoAccount(user.email)) return { errors: { newEmail: [t.settings.demoLocked] } };
+  const parsed = EmailChangeSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
+  const { newEmail } = parsed.data;
+  const values = { newEmail };
+
+  if (newEmail === user.email) return { errors: { newEmail: [t.settings.sameEmail] }, values };
+  const { passwordHash } = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
+  if (passwordHash) {
+    const wrong = await checkCurrentPassword(t, user.email, passwordHash, parsed.data.currentPassword);
+    if (wrong) return { errors: { currentPassword: [wrong] }, values };
+  }
+  const taken = await db.user.findUnique({ where: { email: newEmail }, select: { id: true } });
+  if (taken) return { errors: { newEmail: [t.settings.emailTaken] }, values };
+
+  const wait = resendWait(await lastAuthTokenAt(user.id, "CHANGE_EMAIL"));
+  if (wait > 0) return { message: t.settings.emailWait(Math.ceil(wait / 1000)), values };
+
+  await db.user.update({ where: { id: user.id }, data: { pendingEmail: newEmail } });
+  const sent = await sendAuthLink("change", user, newEmail);
+  revalidatePath("/settings");
+  return sent ? { ok: true, message: t.settings.emailLinkSent(newEmail) } : { message: t.settings.emailLinkFailed, values };
+}
+
+/** Drops a pending email change: the link already sent stops working. */
+export async function cancelEmailChange(): Promise<FormState> {
+  const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
+  await db.$transaction([
+    db.authToken.deleteMany({ where: { userId: user.id, purpose: "CHANGE_EMAIL" } }),
+    db.user.update({ where: { id: user.id }, data: { pendingEmail: null } }),
+  ]);
+  revalidatePath("/settings");
+  return { ok: true, message: t.settings.emailChangeCancelled };
 }
 
 /** Uploads a new profile photo, or removes it when submitted with intent=remove. */

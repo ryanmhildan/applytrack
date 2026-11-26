@@ -54,6 +54,9 @@ export function createSchemas(t: Dictionary = en) {
 
   const ForgotPasswordSchema = z.object({ email: emailField });
 
+  // currentPassword is empty for Google-only accounts, which have none.
+  const EmailChangeSchema = z.object({ newEmail: emailField, currentPassword: z.string().optional() });
+
   const ResetPasswordSchema = z
     .object({ token: z.string(), newPassword, confirmPassword: z.string() })
     .refine((x) => x.newPassword === x.confirmPassword, { path: ["confirmPassword"], error: v.passwordMismatch });
@@ -94,7 +97,7 @@ export function createSchemas(t: Dictionary = en) {
     scheduledAt: z.preprocess((value) => parseLocalDateTime(value), z.date({ error: v.date })),
   });
 
-  return { SignupSchema, ProfileSchema, PreferencesSchema, PasswordSchema, LoginSchema, ForgotPasswordSchema, ResetPasswordSchema, ApplicationSchema, NoteSchema, InterviewSchema };
+  return { SignupSchema, ProfileSchema, PreferencesSchema, PasswordSchema, LoginSchema, ForgotPasswordSchema, EmailChangeSchema, ResetPasswordSchema, ApplicationSchema, NoteSchema, InterviewSchema };
 }
 
 // English-message schemas, used by unit tests.

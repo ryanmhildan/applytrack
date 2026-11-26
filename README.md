@@ -129,6 +129,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Lupa password.** Link reset dikirim lewat email, berlaku 30 menit dan hanya sekali pakai. Jawaban formulirnya sama untuk email terdaftar maupun tidak, jadi tidak bisa dipakai untuk mengecek siapa yang punya akun. Permintaan dibatasi 3 kali per email dan 10 kali per alamat IP dalam 15 menit. Setelah password baru disimpan, pengguna langsung masuk dan semua sesi lain berakhir.
 - **Verifikasi email.** Setelah daftar, link verifikasi (berlaku 24 jam) dikirim ke email. Akun langsung bisa dipakai; banner di atas aplikasi mengingatkan sampai email terverifikasi, dan link bisa dikirim ulang sekali per menit. Database hanya menyimpan hash SHA-256 dari setiap token. Link di email memakai `APP_URL` (atau domain produksi Vercel), bukan header request, supaya tidak bisa dibelokkan ke situs lain.
 - **Akun Google digabung dengan aman.** Login Google ke email yang sudah punya akun password akan menggabungkan keduanya. Kalau email akun password itu belum pernah diverifikasi, password-nya dihapus dan semua sesinya diakhiri, karena bisa saja dibuat orang lain yang mendaftar memakai email tersebut.
+- **Ganti email dari Pengaturan.** Email baru hanya dipakai setelah link konfirmasi yang dikirim ke alamat itu dibuka (berlaku 60 menit, sekali pakai). Akun yang punya password harus memasukkan password saat ini, dan tebakan yang salah ikut dihitung dalam batas percobaan login. Selama menunggu, perubahan bisa dibatalkan. Setelah diganti, alamat lama menerima pemberitahuan, dan link reset atau verifikasi yang dikirim ke sana tidak berlaku lagi.
 - **Keluar dari semua perangkat.** Setiap token sesi membawa versi sesi pengguna. Menaikkan versi itu, lewat tombol di Pengaturan atau saat ganti password, langsung membatalkan semua sesi lama.
 - **Profil dan pengaturan:** foto profil (dipotong 256×256 dan di-encode ulang ke WebP dengan `sharp`, atau memakai foto Google), ganti nama, buat atau ganti password, dan hapus akun.
 - **Paket Free / Plus / Pro** dengan batas 30 / 200 / tanpa batas lamaran, ditampilkan di landing page dengan pilihan tagihan bulanan atau tahunan (hemat 20%). Harga dan batas diatur di [`src/lib/plans.ts`](src/lib/plans.ts). Setiap paket punya halaman sendiri (`/plans`) yang merinci isinya. Pembayaran belum tersedia, jadi paket diganti di mode development atau dengan `npm run db:set-plan`.
@@ -193,7 +194,7 @@ Buka [http://localhost:3000](http://localhost:3000).
 | `SHADOW_DATABASE_URL` | | Hanya untuk `prisma migrate dev` dengan `prisma dev`. |
 | `GOOGLE_CLIENT_ID` | | Client ID untuk login Google. |
 | `GOOGLE_CLIENT_SECRET` | | Client secret untuk login Google. |
-| `APP_URL` | | URL publik aplikasi, misalnya `https://applytrack.example.com`. Dipakai untuk link di email (pengingat, reset password, verifikasi). Di Vercel, domain produksi dipakai bila ini kosong; di server lain wajib diisi di produksi. |
+| `APP_URL` | | URL publik aplikasi, misalnya `https://applytrack.example.com`. Dipakai untuk link di email (pengingat, reset password, verifikasi, ganti email). Di Vercel, domain produksi dipakai bila ini kosong; di server lain wajib diisi di produksi. |
 | `RESEND_API_KEY` | | API key [Resend](https://resend.com) untuk mengirim pengingat email. Tanpa ini, email dicetak ke log server saat development. |
 | `EMAIL_FROM` | | Alamat pengirim di domain yang sudah diverifikasi di Resend. |
 | `CRON_SECRET` | | Rahasia untuk memanggil `/api/cron/reminders`. |
@@ -273,8 +274,8 @@ src/
 │   ├── token.ts             # JWT sesi dan link berhenti langganan
 │   ├── auth-token.ts        # aturan link sekali pakai: token acak, hash, masa berlaku (murni, mudah dites)
 │   ├── auth-token-store.ts  # simpan, cek, dan pakai token link di database
-│   ├── auth-emails.ts       # isi email reset password dan verifikasi
-│   ├── auth-mail.ts         # kirim email reset password dan verifikasi
+│   ├── auth-emails.ts       # isi email reset password, verifikasi, dan ganti email
+│   ├── auth-mail.ts         # kirim email reset password, verifikasi, dan ganti email
 │   ├── reminders.ts         # isi dan jadwal pengingat email (murni, mudah dites)
 │   ├── reminder-run.ts      # kirim pengingat harian dan email tes
 │   ├── mailer.ts            # kirim email lewat Resend
@@ -336,6 +337,7 @@ Perintah ini menjalankan `next dev` di port 3100 bila belum ada server, lalu men
 - daftar, keluar, dan kembali ke halaman asal setelah masuk;
 - lupa password: jawaban sama untuk email apa pun, link sekali pakai, dan password lama tidak berlaku lagi;
 - verifikasi email: banner sampai link dibuka, jeda kirim ulang, dan link hanya sekali pakai;
+- ganti email: password salah ditolak, email lama tetap dipakai sampai link dibuka, link hanya sekali pakai, perubahan bisa dibatalkan, lalu login memakai email baru;
 - JobFinder: label lowongan contoh, tautan pencarian ke job board, dan simpan ke board tanpa link lowongan palsu;
 - analisis CV: file unggahan hanya disimpan bila dicentang;
 - password salah dan `?next=` ke situs luar;
@@ -354,5 +356,6 @@ Setiap push ke `main` dan setiap pull request menjalankan lint, typecheck, unit 
 ## Roadmap
 
 - [x] Lupa password dan verifikasi email
+- [x] Ganti email dengan konfirmasi ke alamat baru
 - [ ] Pengingat lewat WhatsApp (Plus dan Pro)
 - [ ] Pembayaran untuk paket Plus dan Pro

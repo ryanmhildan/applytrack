@@ -7,7 +7,7 @@ import { ReminderSettings } from "@/components/reminder-settings";
 import { TimeZoneForm } from "@/components/time-zone";
 import { isDemoAccount } from "@/lib/demo";
 import { zoneOf, zoneOptions } from "@/lib/time-zone";
-import { DeleteAccountForm, PasswordForm, PreferencesForm, SignOutEverywhereForm } from "@/components/account-forms";
+import { DeleteAccountForm, EmailChangeForm, PasswordForm, PreferencesForm, SignOutEverywhereForm } from "@/components/account-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.meta.settings };
@@ -16,9 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SettingsPage() {
   const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
   const s = t.settings;
-  const { passwordHash, googleId, emailReminders } = await db.user.findUniqueOrThrow({
+  const { passwordHash, googleId, emailReminders, pendingEmail } = await db.user.findUniqueOrThrow({
     where: { id: user.id },
-    select: { passwordHash: true, googleId: true, emailReminders: true },
+    select: { passwordHash: true, googleId: true, emailReminders: true, pendingEmail: true },
   });
   const hasPassword = Boolean(passwordHash);
 
@@ -43,6 +43,10 @@ export default async function SettingsPage() {
           enabled={emailReminders}
           logOnly={!emailConfigured() && process.env.NODE_ENV !== "production"}
         />
+      </Section>
+
+      <Section id="email" title={s.email} description={s.emailHint}>
+        <EmailChangeForm email={user.email} pendingEmail={pendingEmail} hasPassword={hasPassword} />
       </Section>
 
       <Section
