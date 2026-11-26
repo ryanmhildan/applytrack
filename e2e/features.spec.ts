@@ -1,7 +1,7 @@
 // The four selling features: import, reminders, job board insights, CV versions.
 import { expect, test, type Page } from "@playwright/test";
 import { markEmailVerified } from "./db";
-import { addApplication, pdfBytes, signUp } from "./helpers";
+import { addApplication, openTab, pdfBytes, signUp } from "./helpers";
 
 const JOBSTREET_PAGE = [
   "Skip to content",
@@ -117,9 +117,10 @@ test("CV versions: upload, attach, download, Free limit, locked comparison, dele
 
   // Attach to an application and download it from there.
   await addApplication(page, { company: "CV Co", role: "Engineer", status: "APPLIED" });
+  await openTab(page, "Details");
   await page.locator("#resumeId").selectOption({ label: "CV Frontend v3" });
   await page.getByRole("button", { name: "Save changes" }).click();
-  const link = page.getByRole("link", { name: /CV: CV Frontend v3/ });
+  const link = page.getByRole("link", { name: /CV sent: CV Frontend v3/ });
   await expect(link).toBeVisible();
   const download = await page.request.get((await link.getAttribute("href"))!);
   expect(download.status()).toBe(200);

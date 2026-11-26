@@ -1,7 +1,7 @@
 // JobFinder and the CV analyzer, on a Plus account.
 import { expect, test } from "@playwright/test";
 import { setPlan } from "./db";
-import { pdfBytes, signUp } from "./helpers";
+import { openTab, pdfBytes, signUp } from "./helpers";
 
 test("JobFinder: sample openings say so, link to real searches, and save to the board", async ({ page }) => {
   const account = await signUp(page);
@@ -24,6 +24,7 @@ test("JobFinder: sample openings say so, link to real searches, and save to the 
   await page.goto("/board");
   await page.getByRole("link", { name: /Pasar Raya Digital/ }).first().click();
   await expect(page.locator("#company")).toHaveValue("Pasar Raya Digital");
+  await openTab(page, "Details");
   await expect(page.locator("#jobUrl")).toHaveValue("");
 });
 

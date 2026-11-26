@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addApplication, signUp } from "./helpers";
+import { addApplication, openTab, signUp } from "./helpers";
 
 test("add an application, edit it, and see it on the board", async ({ page }) => {
   await signUp(page);
@@ -7,10 +7,23 @@ test("add an application, edit it, and see it on the board", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Acme Labs" })).toBeVisible();
   await expect(page.getByText("Added to Wishlist")).toBeVisible();
 
-  // Edit: move to Applied from the form.
+  // Edit: move to Applied from the form on the Details tab.
+  await openTab(page, "Details");
   await page.locator("#status").selectOption("APPLIED");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved.")).toBeVisible();
+  // The tab is in the address, so a reload opens it again.
+  await expect(page).toHaveURL(/\?tab=details$/);
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#status")).toHaveValue("APPLIED");
+  // Arrow keys move between tabs.
+  await page.getByRole("tab", { name: "Details" }).press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Cover letter" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Cover letter" })).toHaveAttribute("aria-selected", "true");
+
+  // The move shows on the timeline, under Activity.
+  await openTab(page, "Activity");
   await expect(page.getByText("Wishlist → Applied")).toBeVisible();
 
   // Desktop board: the card sits in the Applied column.

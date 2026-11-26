@@ -345,7 +345,9 @@ export function JobFinderExplorer({
 
   if (!unlocked) {
     return (
-      <section className="card p-5 sm:p-6" aria-labelledby="jobfinder-locked-heading">
+      <section className="card p-5 sm:p-6" aria-labelledby={mode === "embedded" ? undefined : "jobfinder-locked-heading"}>
+        {/* Embedded on the new-application page, the fold above already carries this title. */}
+        {mode !== "embedded" && (
         <div className="flex items-center gap-2.5">
           <span className="flex size-8 items-center justify-center rounded-lg bg-linear-to-br from-accent to-accent-2 text-white shadow-soft">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden>
@@ -355,15 +357,16 @@ export function JobFinderExplorer({
           </span>
           <div>
             <h2 id="jobfinder-locked-heading" className="section-title">
-              {mode === "embedded" ? copy.compactTitle : copy.locked.title}
+              {copy.locked.title}
             </h2>
             <p className="text-xs text-ink-muted">
-              {mode === "embedded" ? copy.compactSubtitle : copy.subtitle}
+              {copy.subtitle}
             </p>
           </div>
         </div>
+        )}
 
-        <div className="relative mt-4 overflow-hidden rounded-xl border border-line">
+        <div className={`relative overflow-hidden rounded-xl border border-line ${mode === "embedded" ? "" : "mt-4"}`}>
           {/* Placeholder cards only: no live catalog action for Free plan */}
           <div aria-hidden className="space-y-3 p-4 opacity-60 blur-[2px]">
             {CURATED_JOBS.slice(0, 3).map((sample) => (

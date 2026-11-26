@@ -2,11 +2,12 @@
 // server doesn't call: these cover the monthly Free limit, the no-key notice and the editor.
 import { expect, test } from "@playwright/test";
 import { insertCoverLetter, setCoverLettersUsed, setPlan } from "./db";
-import { addApplication, pdfBytes, signUp } from "./helpers";
+import { addApplication, openTab, pdfBytes, signUp } from "./helpers";
 
 test("cover letter: Free gets a few letters a month, then is told when more come", async ({ page }) => {
   const account = await signUp(page);
   const url = await addApplication(page, { company: "Letter Co", role: "Frontend Engineer" });
+  await openTab(page, "Cover letter");
   const card = page.getByRole("region", { name: "Cover letter" });
   // Without a CV there is nothing to write from.
   await expect(card.getByText(/Upload a CV first|AI writing isn't set up on this server yet/)).toBeVisible();
@@ -18,7 +19,7 @@ test("cover letter: Free gets a few letters a month, then is told when more come
   await page.getByRole("button", { name: "Upload" }).click();
   await expect(page.getByText("CV Letter uploaded.")).toBeVisible();
 
-  await page.goto(url);
+  await page.goto(`${url}?tab=letter`);
   // A server without a Gemini key says so instead; the quota only shows where letters can be written.
   if (await card.getByText("AI writing isn't set up on this server yet").isVisible()) return;
   await expect(card.getByText("3 of 3 free letters left this month.")).toBeVisible();
@@ -36,7 +37,7 @@ test("cover letter: a saved letter can be edited, saved and downloaded", async (
   await setPlan(account.email, "PLUS");
   const url = await addApplication(page, { company: "Letter Co", role: "Frontend Engineer" });
   await insertCoverLetter(url.split("/").pop()!, "Dear Letter Co Hiring Team,\n\nI would like to apply.\n\nSincerely,\nE2E");
-  await page.goto(url);
+  await page.goto(`${url}?tab=letter`);
 
   const card = page.getByRole("region", { name: "Cover letter" });
   const letter = card.getByLabel("Your letter");

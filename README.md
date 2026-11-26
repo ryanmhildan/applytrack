@@ -34,11 +34,11 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/board.png" alt="Board Kanban dengan lima kolom status" /></td>
-    <td width="50%"><img src="docs/screenshots/application.png" alt="Detail lamaran dengan gaji, jadwal interview, dan timeline" /></td>
+    <td width="50%"><img src="docs/screenshots/application.png" alt="Detail lamaran: tab Aktivitas dengan form jadwal interview dan catatan di samping timeline" /></td>
   </tr>
   <tr>
     <td align="center"><b>Board Kanban</b>: geser kartu antar status, lengkap dengan logo sumber lowongan.</td>
-    <td align="center"><b>Detail lamaran</b>: gaji, jadwal interview, catatan, dan timeline otomatis.</td>
+    <td align="center"><b>Detail lamaran</b>: tab Aktivitas, Detail, dan Surat lamaran.</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/import.png" alt="Form lamaran baru yang terisi dari halaman JobStreet yang ditempel" /></td>
@@ -102,7 +102,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **CV mana yang membawamu ke interview.** Halaman CV membandingkan setiap versi CV dengan semua lamaran yang sudah dikirim: tahapan per CV (offer, interview, ditolak, belum ada kabar), interview rate, response rate, jumlah offer, dan median berapa hari sampai perusahaan membalas, dihitung dari timeline aktivitas. CV dengan kurang dari 5 lamaran terkirim ditandai "data masih sedikit" dan tidak ikut dibandingkan. Semua paket melihat satu kalimat insight tentang CV terbaik; rinciannya untuk Plus dan Pro.
 - **Impor dan ekspor CSV.** Pindahkan spreadsheet lamaran yang sudah ada ke ApplyTrack: unggah CSV dari Excel atau Google Sheets, lalu lihat pratinjaunya sebelum disimpan. Kolom dikenali otomatis dalam bahasa Indonesia atau Inggris (Perusahaan/Company, Posisi/Role, Tanggal lamar, Gaji, Catatan, …), begitu juga status ("dilamar", "wawancara", "ditolak"), tanggal (20/11/2026, 2026-11-20, serial Excel), dan gaji ("15-22 jt", "Rp 15.000.000"). Pemisah koma, titik koma, atau tab sama-sama terbaca, dan nilai yang tidak terbaca dibuang dengan peringatan. Lamaran yang sudah ada dilewati, dan batas paket tetap berlaku. Ekspor menghasilkan CSV UTF-8 yang bisa diimpor kembali tanpa perubahan, dengan sel yang diawali `=`, `+`, `-`, atau `@` dinetralkan supaya tidak dijalankan sebagai rumus (*CSV injection*).
 - **Logo sumber lowongan.** Link dari LinkedIn, JobStreet, Glints, Indeed, dan 11 job board lain dikenali, lalu logonya ditampilkan di kartu.
-- **Detail lamaran:** gaji dalam rupiah, link lowongan, catatan, dan jadwal interview. Status otomatis pindah ke *Interview* saat interview dijadwalkan.
+- **Detail lamaran** dalam tiga tab: *Aktivitas* (catat jadwal interview dan catatan di samping timeline, dibuka pertama karena paling sering dipakai), *Detail* (gaji dalam rupiah, link lowongan, status, CV yang dikirim, dan hapus lamaran), serta *Surat lamaran*. Tab yang dipilih tersimpan di alamat (`?tab=details`), bisa dipindah dengan tombol panah, dan isian yang belum disimpan tidak hilang saat berpindah tab. Status otomatis pindah ke *Interview* saat interview dijadwalkan.
 - **Kalender interview.** Tampilan bulanan semua jadwal interview beserta agenda bulan itu. Setiap interview bisa ditambahkan ke Google Calendar dengan satu klik atau diunduh sebagai file `.ics` (Outlook, Apple Calendar). Semua interview mendatang juga bisa diekspor sekaligus.
 - **Zona waktu per pengguna.** Zona waktu dideteksi otomatis dari browser (WIB, WITA, WIT, atau zona mana pun di dunia) dan bisa diganti di Pengaturan. Jam interview di form, dashboard, kalender, dan email pengingat, termasuk arti "hari ini" dan "besok", mengikuti zona itu, sementara database tetap menyimpan UTC. Akun demo bersama dikunci di WIB.
 - **Timeline aktivitas.** Lamaran dibuat, status berubah, catatan ditambah, interview dijadwalkan: semuanya tercatat.

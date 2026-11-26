@@ -70,3 +70,9 @@ export function pdfBytes(text = "E2E CV", fontSize = 24) {
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(pdf);
 }
+
+/** Opens one of the application page's tabs: Activity, Details or Cover letter. */
+export async function openTab(page: Page, name: "Activity" | "Details" | "Cover letter") {
+  await page.getByRole("tab", { name }).click();
+  await expect(page.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
+}
