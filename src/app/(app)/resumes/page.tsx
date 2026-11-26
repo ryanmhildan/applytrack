@@ -99,7 +99,14 @@ export default async function ResumesPage() {
             />
           ) : null
         }
-        analyzerCard={<ResumeAiAnalyzerCard plan={user.plan} resumes={analyzerOptions} />}
+        analyzerCard={
+          <ResumeAiAnalyzerCard
+            plan={user.plan}
+            resumes={analyzerOptions}
+            aiEnabled={Boolean(process.env.GEMINI_API_KEY?.trim())}
+            canSave={canAddResume(user.plan, resumes.length)}
+          />
+        }
       />
 
       <section className="card p-5 sm:p-6">

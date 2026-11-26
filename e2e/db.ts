@@ -37,3 +37,8 @@ export async function issueLinkToken(email: string, purpose: AuthTokenPurpose) {
 export async function markEmailVerified(email: string) {
   await withClient((client) => client.query(`UPDATE "User" SET "emailVerifiedAt" = now() WHERE email = $1`, [email]));
 }
+
+/** Puts the account on a plan, the way `npm run db:set-plan` does. */
+export async function setPlan(email: string, plan: "FREE" | "PLUS" | "PRO") {
+  await withClient((client) => client.query(`UPDATE "User" SET plan = $2 WHERE email = $1`, [email, plan]));
+}

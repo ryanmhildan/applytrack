@@ -11,7 +11,7 @@ import { readPdfText } from "@/lib/pdf-text";
 import { getI18n } from "@/i18n/server";
 
 export type CvAnalysisResult =
-  | { ok: true; resumeId: string; resumeName: string; profile: CVProfile; aiIssue?: GeminiIssue }
+  | { ok: true; resumeId: string; resumeName: string; profile: CVProfile; aiIssue?: GeminiIssue; /** An uploaded file was also added to the CV list. */ saved?: boolean }
   | { ok: false; error: string };
 
 export type QuickSaveJobResult =
@@ -156,6 +156,7 @@ export async function analyzeResumeAction(formData: FormData): Promise<CvAnalysi
   let targetResumeId = typeof formData.get("resumeId") === "string" ? String(formData.get("resumeId")).trim() : "";
   let targetResumeName = "";
   let pdfBytes: Uint8Array | null = null;
+  let saved = false;
 
   if (uploadedFile instanceof File && uploadedFile.size > 0) {
     if (uploadedFile.size > RESUME_MAX_BYTES) {
@@ -171,7 +172,8 @@ export async function analyzeResumeAction(formData: FormData): Promise<CvAnalysi
     const fileName = uploadedFile.name.slice(0, 120) || "CV.pdf";
     targetResumeName = resumeDisplayName(formData.get("name"), fileName);
 
-    if (canAddResume(user.plan, currentCount)) {
+    // Kept in the CV list only when the user ticked it and the plan has room; otherwise analyzed only.
+    if (formData.get("save") === "true" && canAddResume(user.plan, currentCount)) {
       const created = await db.resume.create({
         data: {
           userId: user.id,
@@ -184,6 +186,7 @@ export async function analyzeResumeAction(formData: FormData): Promise<CvAnalysi
       });
       targetResumeId = created.id;
       targetResumeName = created.name;
+      saved = true;
       revalidatePath("/resumes");
       revalidatePath("/jobs");
       revalidatePath("/applications/new");
@@ -220,7 +223,7 @@ export async function analyzeResumeAction(formData: FormData): Promise<CvAnalysi
     revalidatePath("/applications/new");
   }
 
-  return { ok: true, resumeId: targetResumeId, resumeName: targetResumeName, profile, aiIssue };
+  return { ok: true, resumeId: targetResumeId, resumeName: targetResumeName, profile, aiIssue, saved };
 }
 
 /**

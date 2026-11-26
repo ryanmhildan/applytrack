@@ -112,7 +112,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 ### JobFinder dan analisis CV (Plus dan Pro)
 
 - **JobFinder** (`/jobs`): katalog lowongan contoh yang bisa disaring berdasarkan kata kunci, 38 provinsi, jenis pekerjaan, rentang gaji, level pengalaman, dan platform (JobStreet, Glints, LinkedIn, Indeed). Setiap lowongan diberi skor kecocokan skill terhadap CV yang dipilih, dan bisa disimpan ke board sebagai *Wishlist* atau *Applied* dengan satu klik tanpa menduplikasi lamaran yang sudah ada. Katalog yang sama muncul di bawah form lamaran baru untuk mengisi form secara otomatis. Katalog ini **data contoh** yang ditulis di [`src/lib/jobfinder.ts`](src/lib/jobfinder.ts), dan halamannya mengatakan begitu: nama perusahaannya fiktif, gajinya perkiraan, dan tidak ada tanggal posting. Setiap kartu menautkan ke pencarian posisi yang sama di JobStreet, Glints, LinkedIn, atau Indeed, supaya pengguna bisa menemukan lowongan asli lalu menambahkannya lewat impor link.
-- **Analisis CV** di halaman *CV*: pilih CV tersimpan atau tarik-lepas PDF baru, lalu skill, ringkasan, dan posisi yang cocok dibaca dari isinya. Teks PDF dibaca dengan [PDF.js](https://mozilla.github.io/pdf.js/) (lewat `unpdf`), jadi PDF terkompresi dari Word, Google Docs, dan Canva ikut terbaca. CV hasil scan yang hanya berisi gambar diberi tahu apa adanya, tanpa skill tebakan. Hasilnya disimpan di database saat CV diunggah atau dianalisis, sehingga halaman CV dan JobFinder tidak perlu memuat ulang file PDF. File dicek dulu di browser (tanda tangan `%PDF-` dan batas 2 MB) sebelum diunggah. Analisis hanya berjalan setelah pengguna menyetujui pemrosesan, dan email serta nomor HP disensor sebelum teks diproses. Bila `GEMINI_API_KEY` diisi, teks yang sudah disensor dikirim ke Google Gemini; tanpa itu, skill dicocokkan secara lokal.
+- **Analisis CV** di halaman *CV*: pilih CV tersimpan atau tarik-lepas PDF baru, lalu skill, ringkasan, dan posisi yang cocok dibaca dari isinya. Teks PDF dibaca dengan [PDF.js](https://mozilla.github.io/pdf.js/) (lewat `unpdf`), jadi PDF terkompresi dari Word, Google Docs, dan Canva ikut terbaca. CV hasil scan yang hanya berisi gambar diberi tahu apa adanya, tanpa skill tebakan. Hasilnya disimpan di database saat CV diunggah atau dianalisis, sehingga halaman CV dan JobFinder tidak perlu memuat ulang file PDF. File dicek dulu di browser (tanda tangan `%PDF-` dan batas 2 MB) sebelum diunggah. Analisis hanya berjalan setelah pengguna menyetujui pemrosesan, dan email serta nomor HP disensor sebelum teks diproses. Bila Gemini aktif, teks persetujuannya menyebut bahwa teks CV dikirim ke Google. PDF yang diunggah di sini hanya disimpan ke daftar CV kalau pengguna mencentang pilihannya (dan batas paket masih cukup); selain itu file hanya dianalisis. Bila `GEMINI_API_KEY` diisi, teks yang sudah disensor dikirim ke Google Gemini; tanpa itu, skill dicocokkan secara lokal.
 
 ### Insight
 
@@ -131,7 +131,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Akun Google digabung dengan aman.** Login Google ke email yang sudah punya akun password akan menggabungkan keduanya. Kalau email akun password itu belum pernah diverifikasi, password-nya dihapus dan semua sesinya diakhiri, karena bisa saja dibuat orang lain yang mendaftar memakai email tersebut.
 - **Keluar dari semua perangkat.** Setiap token sesi membawa versi sesi pengguna. Menaikkan versi itu, lewat tombol di Pengaturan atau saat ganti password, langsung membatalkan semua sesi lama.
 - **Profil dan pengaturan:** foto profil (dipotong 256×256 dan di-encode ulang ke WebP dengan `sharp`, atau memakai foto Google), ganti nama, buat atau ganti password, dan hapus akun.
-- **Paket Free / Plus / Pro** dengan batas 30 / 200 / tanpa batas lamaran, ditampilkan di landing page dengan pilihan tagihan bulanan atau tahunan (hemat 20%). Harga dan batas diatur di [`src/lib/plans.ts`](src/lib/plans.ts). Setiap paket punya halaman sendiri (`/plans`) yang merinci isinya. Pembayaran belum tersedia, jadi paket hanya bisa diganti di mode development.
+- **Paket Free / Plus / Pro** dengan batas 30 / 200 / tanpa batas lamaran, ditampilkan di landing page dengan pilihan tagihan bulanan atau tahunan (hemat 20%). Harga dan batas diatur di [`src/lib/plans.ts`](src/lib/plans.ts). Setiap paket punya halaman sendiri (`/plans`) yang merinci isinya. Pembayaran belum tersedia, jadi paket diganti di mode development atau dengan `npm run db:set-plan`.
 
 ### Pengalaman pengguna
 
@@ -239,6 +239,7 @@ Akun Google digabung otomatis dengan akun password yang memakai email sama, asal
 | `npm run db:migrate` | Membuat atau menjalankan migrasi Prisma |
 | `npm run db:seed` | Reset akun demo beserta datanya |
 | `npm run db:seed-account -- <email>` | Mengisi akun yang sudah ada dengan data lamaran contoh |
+| `npm run db:set-plan -- <email> <FREE|PLUS|PRO>` | Mengganti paket sebuah akun selama pembayaran belum ada. Memakai `DATABASE_URL`, jadi arahkan ke database produksi untuk mengubah akun di situs live. |
 
 ## Arsitektur
 
@@ -335,6 +336,8 @@ Perintah ini menjalankan `next dev` di port 3100 bila belum ada server, lalu men
 - daftar, keluar, dan kembali ke halaman asal setelah masuk;
 - lupa password: jawaban sama untuk email apa pun, link sekali pakai, dan password lama tidak berlaku lagi;
 - verifikasi email: banner sampai link dibuka, jeda kirim ulang, dan link hanya sekali pakai;
+- JobFinder: label lowongan contoh, tautan pencarian ke job board, dan simpan ke board tanpa link lowongan palsu;
+- analisis CV: file unggahan hanya disimpan bila dicentang;
 - password salah dan `?next=` ke situs luar;
 - halaman terlindungi, route cron, dan link unsubscribe palsu;
 - tambah, edit, dan validasi lamaran;

@@ -439,9 +439,15 @@ export type StoredResumeAnalysisOption = {
 export function ResumeAiAnalyzerCard({
   plan,
   resumes,
+  aiEnabled,
+  canSave,
 }: {
   plan: PlanId;
   resumes: StoredResumeAnalysisOption[];
+  /** GEMINI_API_KEY is set: the consent text then says the text goes to Google. */
+  aiEnabled: boolean;
+  /** Room left under the plan's CV limit, so an uploaded file can also be kept. */
+  canSave: boolean;
 }) {
   const { t } = useI18n();
   const copy = t.resumes.aiAnalyzer;
@@ -453,6 +459,9 @@ export function ResumeAiAnalyzerCard({
   const [cvSearchQuery, setCvSearchQuery] = useState("");
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
+  // An uploaded file is kept in the CV list only when the user says so.
+  const [keepUpload, setKeepUpload] = useState(true);
+  const [uploadNote, setUploadNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeResult, setActiveResult] = useState<{
     resumeName: string;
@@ -501,6 +510,7 @@ export function ResumeAiAnalyzerCard({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setUploadNote(null);
     if (!consent) {
       setError(copy.consentRequired);
       return;
@@ -509,6 +519,7 @@ export function ResumeAiAnalyzerCard({
     formData.set("consent", "true");
     if (droppedFile) {
       formData.set("file", droppedFile);
+      formData.set("save", keepUpload && canSave ? "true" : "false");
     }
 
     startTransition(async () => {
@@ -518,6 +529,7 @@ export function ResumeAiAnalyzerCard({
         return;
       }
       setActiveResult({ resumeName: res.resumeName, profile: res.profile, aiIssue: res.aiIssue });
+      if (droppedFile) setUploadNote(res.saved ? copy.savedNote(res.resumeName) : copy.notSavedNote);
       setDroppedFile(null);
     });
   }
@@ -634,6 +646,23 @@ export function ResumeAiAnalyzerCard({
                   onSelect={setDroppedFile}
                   busy={pending}
                 />
+                {droppedFile && (
+                  <div className="mt-2.5 text-xs text-ink-secondary">
+                    {canSave ? (
+                      <label className="flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={keepUpload}
+                          onChange={(e) => setKeepUpload(e.target.checked)}
+                          className="size-4 shrink-0 rounded border-line-strong accent-accent"
+                        />
+                        {copy.saveUpload}
+                      </label>
+                    ) : (
+                      <p>{copy.saveUploadFull}</p>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -647,7 +676,7 @@ export function ResumeAiAnalyzerCard({
                 }}
                 className="mt-0.5 size-4 shrink-0 rounded border-line-strong accent-accent"
               />
-              <span>{copy.consentLabel}</span>
+              <span>{aiEnabled ? copy.consentLabelAi : copy.consentLabel}</span>
             </label>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -670,6 +699,12 @@ export function ResumeAiAnalyzerCard({
                   {copy.analyzedBadge(activeResult.profile.source ?? "local")}
                 </span>
               </div>
+
+              {uploadNote && (
+                <p role="status" className="rounded-lg bg-surface-muted px-3 py-2 text-xs text-ink-secondary">
+                  {uploadNote}
+                </p>
+              )}
 
               {activeResult.aiIssue && (
                 <p role="status" className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
@@ -705,6 +740,20 @@ export function ResumeAiAnalyzerCard({
                   ))}
                 </div>
               </div>
+
+              {(
+                [
+                  [copy.experienceTitle, activeResult.profile.experienceSummary],
+                  [copy.educationTitle, activeResult.profile.educationSummary],
+                ] as const
+              ).map(([title, text]) =>
+                text ? (
+                  <div key={title}>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</h3>
+                    <p className="mt-1 text-sm text-ink-secondary">{text}</p>
+                  </div>
+                ) : null,
+              )}
 
               {activeResult.profile.preferredRoles.length > 0 && (
                 <div>

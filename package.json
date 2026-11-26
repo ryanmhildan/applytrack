@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed-account": "tsx prisma/seed-account.ts",
+    "db:set-plan": "tsx prisma/set-plan.ts",
     "postinstall": "prisma generate",
     "setup": "prisma migrate deploy && tsx prisma/seed.ts",
     "test:e2e": "playwright test",
