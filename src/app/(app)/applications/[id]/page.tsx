@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { zoneOf } from "@/lib/time-zone";
 import { geminiConfigured } from "@/lib/gemini";
 import { isLetterLanguage } from "@/lib/cover-letter";
+import { PLAN_INFO, coverLettersLeft, quotaMonth, quotaResetsOn } from "@/lib/plans";
 import { CoverLetterCard } from "@/components/cover-letter";
 
 export async function generateMetadata({ params }: PageProps<"/applications/[id]">): Promise<Metadata> {
@@ -29,10 +30,15 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
   const { id } = await params;
   const [app, user, { t, intl }] = await Promise.all([getOwnedApplication(id), requireUser(), getI18n()]);
   if (!app) notFound();
-  const [resumes, letter] = await Promise.all([
+  const [resumes, letter, usage] = await Promise.all([
     db.resume.findMany({ where: { userId: app.userId }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
     db.coverLetter.findUnique({ where: { applicationId: app.id }, select: { body: true, language: true, jobDescription: true, generatedAt: true } }),
+    db.user.findUniqueOrThrow({ where: { id: user.id }, select: { coverLetterMonth: true, coverLettersUsed: true } }),
   ]);
+  const month = quotaMonth();
+  const left = coverLettersLeft(user.plan, { month: usage.coverLetterMonth, used: usage.coverLettersUsed });
+  const letterQuota =
+    left === null ? null : { left, limit: PLAN_INFO[user.plan].coverLettersPerMonth ?? 0, resetsOn: quotaResetsOn(month).toISOString() };
   const fmt = new Intl.DateTimeFormat(intl, { dateStyle: "medium", timeStyle: "short", timeZone: zoneOf(user.timeZone) });
 
   const salary = formatSalary(app.salaryMin, app.salaryMax);
@@ -90,7 +96,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
           <CoverLetterCard
             applicationId={app.id}
             company={app.company}
-            locked={user.plan === "FREE"}
+            quota={letterQuota}
             aiEnabled={geminiConfigured()}
             resumes={resumes}
             resumeId={app.resumeId}

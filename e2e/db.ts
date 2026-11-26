@@ -52,3 +52,11 @@ export async function insertCoverLetter(applicationId: string, body: string) {
     ),
   );
 }
+
+/** Sets how many AI cover letters the account has written this month (WIB). */
+export async function setCoverLettersUsed(email: string, used: number) {
+  const { quotaMonth } = await import("../src/lib/plans");
+  await withClient((client) =>
+    client.query(`UPDATE "User" SET "coverLetterMonth" = $2, "coverLettersUsed" = $3 WHERE email = $1`, [email, quotaMonth(), used]),
+  );
+}

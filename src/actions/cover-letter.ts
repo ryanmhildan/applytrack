@@ -8,7 +8,8 @@ import { redactContactDetails } from "@/lib/jobfinder";
 import { readPdfText } from "@/lib/pdf-text";
 import { takeCoverLetterSlot } from "@/lib/login-throttle";
 import { minutesLeft } from "@/lib/rate-limit";
-import { JOB_DESCRIPTION_MAX, LETTER_MAX, buildCoverLetterPrompt, cleanLetter, isLetterLanguage } from "@/lib/cover-letter";
+import { JOB_DESCRIPTION_MAX, LETTER_MAX, buildCoverLetterPrompt, cleanLetter, isLetterLanguage, type LetterLanguage } from "@/lib/cover-letter";
+import { PLAN_INFO, quotaMonth, type PlanId } from "@/lib/plans";
 import { getI18n } from "@/i18n/server";
 
 export type CoverLetterState =
@@ -16,10 +17,41 @@ export type CoverLetterState =
       ok?: boolean;
       error?: string;
       /** The letter just written, with when, so the editor shows it straight away. */
-      letter?: { body: string; generatedAt: string };
+      letter?: { body: string; generatedAt: string; language: LetterLanguage; jobDescription: string | null };
       message?: string;
+      /** Set when the monthly letters ran out, so the card can say so without a reload. */
+      quotaLeft?: number;
     }
   | undefined;
+
+/**
+ * Counts one letter toward the month on plans with a monthly limit. One conditional
+ * update each, so two letters requested at once can't both take the last one.
+ * Returns false when the month's letters are used up.
+ */
+async function takeMonthlyLetter(userId: string, plan: PlanId, month: string) {
+  const limit = PLAN_INFO[plan].coverLettersPerMonth;
+  if (limit === null) return true;
+  // First letter of a new month: the old count no longer applies.
+  const fresh = await db.user.updateMany({
+    where: { id: userId, OR: [{ coverLetterMonth: null }, { coverLetterMonth: { not: month } }] },
+    data: { coverLetterMonth: month, coverLettersUsed: 1 },
+  });
+  if (fresh.count === 1) return true;
+  const more = await db.user.updateMany({
+    where: { id: userId, coverLetterMonth: month, coverLettersUsed: { lt: limit } },
+    data: { coverLettersUsed: { increment: 1 } },
+  });
+  return more.count === 1;
+}
+
+async function giveBackMonthlyLetter(userId: string, plan: PlanId, month: string) {
+  if (PLAN_INFO[plan].coverLettersPerMonth === null) return;
+  await db.user.updateMany({
+    where: { id: userId, coverLetterMonth: month, coverLettersUsed: { gt: 0 } },
+    data: { coverLettersUsed: { decrement: 1 } },
+  });
+}
 
 /**
  * Writes the cover letter for one application with Gemini, from the CV the user
@@ -28,7 +60,6 @@ export type CoverLetterState =
 export async function generateCoverLetter(applicationId: string, _: CoverLetterState, formData: FormData): Promise<CoverLetterState> {
   const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
   const copy = t.coverLetter;
-  if (user.plan === "FREE") return { error: copy.locked };
   if (formData.get("consent") !== "true") return { error: copy.consentRequired };
 
   const language = formData.get("language");
@@ -50,16 +81,21 @@ export async function generateCoverLetter(applicationId: string, _: CoverLetterS
 
   const wait = await takeCoverLetterSlot(user.id);
   if (wait > 0) return { error: copy.tooMany(minutesLeft(wait)) };
+  const month = quotaMonth();
+  if (!(await takeMonthlyLetter(user.id, user.plan, month))) {
+    return { error: copy.quotaUsed(PLAN_INFO[user.plan].coverLettersPerMonth ?? 0), quotaLeft: 0 };
+  }
 
   const answer = await askGemini(
     buildCoverLetterPrompt({ cvText, applicantName: user.name, company: app.company, role: app.role, location: app.location, jobDescription, language }),
     { temperature: 0.4, timeoutMs: 45_000 },
   );
-  if ("issue" in answer) return { error: copy.issues[answer.issue satisfies GeminiIssue] };
-  const body = cleanLetter(answer.text);
-  if (body.length < 200) {
-    console.warn(`[gemini] cover letter too short (${body.length} characters)`);
-    return { error: copy.issues.badOutput };
+  const body = "issue" in answer ? "" : cleanLetter(answer.text);
+  if ("issue" in answer || body.length < 200) {
+    if (!("issue" in answer)) console.warn(`[gemini] cover letter too short (${body.length} characters)`);
+    // Nothing was written, so it doesn't count toward the month.
+    await giveBackMonthlyLetter(user.id, user.plan, month);
+    return { error: copy.issues["issue" in answer ? (answer.issue satisfies GeminiIssue) : "badOutput"] };
   }
 
   const generatedAt = new Date();
@@ -74,7 +110,7 @@ export async function generateCoverLetter(applicationId: string, _: CoverLetterS
   ]);
   revalidatePath(`/applications/${app.id}`);
   if (app.resumeId !== resume.id) revalidatePath("/resumes");
-  return { ok: true, letter: { body, generatedAt: generatedAt.toISOString() } };
+  return { ok: true, letter: { body, generatedAt: generatedAt.toISOString(), language, jobDescription: jobDescription || null } };
 }
 
 /** Saves the user's own edits to the letter. */

@@ -38,7 +38,7 @@ test("CV analyzer: an upload is kept only when asked to", async ({ page }) => {
     await page.locator("#ai-resume-file").setInputFiles({ name, mimeType: "application/pdf", buffer: pdfBytes("React TypeScript developer") });
     // Ticked the first time; afterwards it keeps the last choice.
     await page.getByLabel("Also save this file to my CVs").setChecked(keep);
-    await page.getByLabel(/I explicitly consent/).check();
+    await page.getByLabel(/I explicitly consent|I agree that my CV text/).check();
     await page.getByRole("button", { name: "Analyze selected CV" }).click();
   };
 

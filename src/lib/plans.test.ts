@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_INFO, canAddApplication, isPlan, quotaUsage, yearlyMonthlyPrice } from "./plans";
+import { PLAN_INFO, canAddApplication, coverLettersLeft, isPlan, quotaMonth, quotaResetsOn, quotaUsage, yearlyMonthlyPrice } from "./plans";
 
 describe("plans", () => {
   it("enforces each plan's application limit", () => {
@@ -35,5 +35,29 @@ describe("yearly billing", () => {
     expect(yearlyMonthlyPrice("FREE")).toBe(0);
     expect(yearlyMonthlyPrice("PLUS")).toBe(23_000);
     expect(yearlyMonthlyPrice("PRO")).toBe(47_000);
+  });
+});
+
+describe("cover letter quota", () => {
+  it("counts months in WIB: 30 Nov 17:30 UTC is already 1 Dec in Jakarta", () => {
+    expect(quotaMonth(new Date("2026-11-30T16:59:00Z"))).toBe("2026-11");
+    expect(quotaMonth(new Date("2026-11-30T17:30:00Z"))).toBe("2026-12");
+  });
+
+  it("resets on the 1st of the next month, also across the year end", () => {
+    expect(quotaResetsOn("2026-11").toISOString().slice(0, 10)).toBe("2026-12-01");
+    expect(quotaResetsOn("2026-12").toISOString().slice(0, 10)).toBe("2027-01-01");
+  });
+
+  it("gives Free a few letters a month and paid plans no monthly limit", () => {
+    const now = new Date("2026-11-15T03:00:00Z");
+    const limit = PLAN_INFO.FREE.coverLettersPerMonth!;
+    expect(coverLettersLeft("FREE", { month: null, used: 0 }, now)).toBe(limit);
+    expect(coverLettersLeft("FREE", { month: "2026-11", used: 1 }, now)).toBe(limit - 1);
+    expect(coverLettersLeft("FREE", { month: "2026-11", used: limit + 2 }, now)).toBe(0);
+    // Last month's count no longer applies.
+    expect(coverLettersLeft("FREE", { month: "2026-10", used: limit }, now)).toBe(limit);
+    expect(coverLettersLeft("PLUS", { month: "2026-11", used: 50 }, now)).toBeNull();
+    expect(coverLettersLeft("PRO", { month: null, used: 0 }, now)).toBeNull();
   });
 });

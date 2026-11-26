@@ -6,12 +6,16 @@ import { generateCoverLetter, saveCoverLetter, type CoverLetterState } from "@/a
 import { JOB_DESCRIPTION_MAX, LETTER_MAX, letterFileName, type LetterLanguage } from "@/lib/cover-letter";
 import { useI18n } from "@/i18n/client";
 
+/** Monthly letters on plans that have a limit: how many are left, and when the month starts over (ISO date). */
+export type LetterQuota = { left: number; limit: number; resetsOn: string };
+
 export type SavedCoverLetter = { body: string; language: LetterLanguage; jobDescription: string | null; generatedAt: string };
 
 type Props = {
   applicationId: string;
   company: string;
-  locked: boolean;
+  /** Null on plans without a monthly limit. */
+  quota: LetterQuota | null;
   aiEnabled: boolean;
   resumes: { id: string; name: string }[];
   /** The CV already attached to the application, picked by default. */
@@ -20,7 +24,7 @@ type Props = {
 };
 
 /** Application page → Cover letter: pick a CV, let Gemini write the letter, then edit, copy or download it. */
-export function CoverLetterCard({ applicationId, company, locked, aiEnabled, resumes, resumeId, initial }: Props) {
+export function CoverLetterCard({ applicationId, company, quota, aiEnabled, resumes, resumeId, initial }: Props) {
   const { t, locale, intl } = useI18n();
   const copy = t.coverLetter;
 
@@ -28,12 +32,7 @@ export function CoverLetterCard({ applicationId, company, locked, aiEnabled, res
     <section className="card p-5 sm:p-6" aria-labelledby="cover-letter-title">
       <h2 id="cover-letter-title" className="section-title">{copy.title}</h2>
       <p className="mt-1 mb-4 text-sm text-ink-muted">{copy.subtitle}</p>
-      {locked ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-ink-secondary">{copy.locked}</p>
-          <Link href="/plans" className="btn-primary shrink-0 px-4 py-1.5 text-sm">{copy.upgrade}</Link>
-        </div>
-      ) : !aiEnabled && !initial ? (
+      {!aiEnabled && !initial ? (
         <p className="rounded-xl border border-line bg-surface-muted p-4 text-sm text-ink-secondary">{copy.unconfigured}</p>
       ) : resumes.length === 0 && !initial ? (
         <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -48,6 +47,7 @@ export function CoverLetterCard({ applicationId, company, locked, aiEnabled, res
           resumes={resumes}
           resumeId={resumeId}
           initial={initial}
+          quota={quota}
           defaultLanguage={initial?.language ?? (locale === "id" ? "id" : "en")}
           intl={intl}
         />
@@ -65,20 +65,26 @@ function Writer({
   initial,
   defaultLanguage,
   intl,
-}: Omit<Props, "locked"> & { defaultLanguage: LetterLanguage; intl: string }) {
+  quota,
+}: Props & { defaultLanguage: LetterLanguage; intl: string }) {
   const { t } = useI18n();
   const copy = t.coverLetter;
   const [genState, generate, generating] = useActionState(generateCoverLetter.bind(null, applicationId), undefined);
-  const [language, setLanguage] = useState<LetterLanguage>(defaultLanguage);
-
-  // The newest letter: the one just written, else the saved one.
-  const letter = genState?.letter ?? (initial && { body: initial.body, generatedAt: initial.generatedAt });
+  // The newest letter: the one just written, else the saved one. The form below starts from its choices.
+  const letter = genState?.letter ?? initial;
+  const language = letter?.language ?? defaultLanguage;
   const hasLetter = Boolean(letter);
+  // A refusal for an empty month says so at once; otherwise the page's count is current.
+  const left = quota ? Math.min(quota.left, genState?.quotaLeft ?? quota.left) : null;
+  const usedUp = left === 0;
+  const resetsOn = quota && new Intl.DateTimeFormat(intl, { dateStyle: "long", timeZone: "UTC" }).format(new Date(quota.resetsOn));
 
   return (
     <div className="space-y-5">
       {aiEnabled && resumes.length > 0 && (
         <form
+          // React empties a form after its action; remounting it on each new letter keeps that letter's choices instead.
+          key={letter?.generatedAt ?? "new"}
           action={generate}
           onSubmit={(e) => {
             if (hasLetter && !confirm(copy.confirmRegenerate)) e.preventDefault();
@@ -97,7 +103,7 @@ function Writer({
             </div>
             <div>
               <label htmlFor="cl-language" className="label">{copy.languageLabel}</label>
-              <select id="cl-language" name="language" className="input" value={language} onChange={(e) => setLanguage(e.target.value as LetterLanguage)}>
+              <select id="cl-language" name="language" className="input" defaultValue={language}>
                 <option value="id">{copy.languages.id}</option>
                 <option value="en">{copy.languages.en}</option>
               </select>
@@ -111,7 +117,7 @@ function Writer({
               rows={4}
               maxLength={JOB_DESCRIPTION_MAX}
               className="input"
-              defaultValue={initial?.jobDescription ?? ""}
+              defaultValue={letter?.jobDescription ?? ""}
               aria-describedby="cl-job-hint"
             />
             <p id="cl-job-hint" className="mt-1 text-xs text-ink-muted">{copy.jobDescriptionHint}</p>
@@ -120,12 +126,27 @@ function Writer({
             <input type="checkbox" name="consent" value="true" required className="mt-0.5 size-4 shrink-0 rounded border-line-strong accent-accent" />
             <span>{copy.consent}</span>
           </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <button disabled={generating} className={hasLetter ? "btn-ghost" : "btn-primary"}>
-              {generating ? copy.generating : hasLetter ? copy.regenerate : copy.generate}
-            </button>
-            {genState?.error && !generating && <p role="alert" className="text-sm text-danger">{genState.error}</p>}
-          </div>
+          {quota && usedUp ? (
+            <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p role="status" className="text-sm text-ink-secondary">
+                {copy.quotaUsed(quota.limit)} {resetsOn && copy.quotaResets(resetsOn)}
+              </p>
+              <Link href="/plans" className="btn-primary shrink-0 px-4 py-1.5 text-sm">{copy.upgrade}</Link>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <button disabled={generating} className={hasLetter ? "btn-ghost" : "btn-primary"}>
+                {generating ? copy.generating : hasLetter ? copy.regenerate : copy.generate}
+              </button>
+              {quota && left !== null && (
+                <p className="text-xs text-ink-muted">
+                  {copy.quotaLeft(left, quota.limit)}{" "}
+                  <Link href="/plans" className="font-medium text-accent-ink underline-offset-4 hover:underline">{copy.upgrade}</Link>
+                </p>
+              )}
+              {genState?.error && !generating && <p role="alert" className="w-full text-sm text-danger">{genState.error}</p>}
+            </div>
+          )}
         </form>
       )}
 
@@ -136,7 +157,7 @@ function Writer({
           applicationId={applicationId}
           body={letter.body}
           generatedAt={letter.generatedAt}
-          fileName={letterFileName(company, genState?.letter ? language : (initial?.language ?? language))}
+          fileName={letterFileName(company, language)}
           intl={intl}
           separated={aiEnabled && resumes.length > 0}
         />
