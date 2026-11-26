@@ -1,4 +1,6 @@
 import "server-only";
+// Must come before unpdf: PDF.js would otherwise install base64 helpers that break jose (see the file).
+import "./base64-polyfill";
 import { extractText, getDocumentProxy } from "unpdf";
 
 /** Longer files are not read: a CV past this many pages is almost certainly something else. */

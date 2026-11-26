@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const { readPdfText } = await import("./pdf-text");
+const { decryptSession, encryptSession } = await import("./token");
 
 /** A one-page PDF whose text stream is Flate-compressed, like the ones Word and Google Docs write. */
 function compressedPdf(lines: string[]) {
@@ -43,5 +44,20 @@ describe("readPdfText", () => {
 
   it("returns an empty string for a file it cannot parse", async () => {
     expect(await readPdfText(new TextEncoder().encode("%PDF-1.4 not really a pdf"))).toBe("");
+  });
+
+  // PDF.js installs its own base64 helpers when they are missing, and those broke jose:
+  // Google sign-in and session cookies failed once the server had read any PDF.
+  it("leaves base64url working for jose after reading a PDF", async () => {
+    await readPdfText(compressedPdf(["Backend Engineer"]));
+    expect(new Uint8Array([251, 255]).toBase64!({ alphabet: "base64url", omitPadding: true })).toBe("-_8");
+    expect([...Uint8Array.fromBase64!("-_8", { alphabet: "base64url" })]).toEqual([251, 255]);
+
+    const secret = "a-test-secret-that-is-long-enough-123456";
+    for (let i = 0; i < 25; i++) {
+      const token = await encryptSession({ userId: `user-${i}`, version: i, expiresAt: new Date(Date.now() + 60_000).toISOString() }, secret);
+      expect(token).not.toMatch(/[+/=]/);
+      expect((await decryptSession(token, secret))?.userId).toBe(`user-${i}`);
+    }
   });
 });
