@@ -11,7 +11,7 @@ import { db } from "@/lib/db";
 import { zoneOf } from "@/lib/time-zone";
 import { geminiConfigured } from "@/lib/gemini";
 import { isLetterLanguage } from "@/lib/cover-letter";
-import { PLAN_INFO, coverLettersLeft, quotaMonth, quotaResetsOn } from "@/lib/plans";
+import { PLAN_INFO, canAddResume, coverLettersLeft, quotaMonth, quotaResetsOn } from "@/lib/plans";
 import { CoverLetterCard } from "@/components/cover-letter";
 import { ApplicationTabs } from "@/components/application-tabs";
 
@@ -161,6 +161,7 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
                   aiEnabled={geminiConfigured()}
                   resumes={resumes}
                   resumeId={app.resumeId}
+                  uploadLimit={canAddResume(user.plan, resumes.length) ? null : t.coverLetter.resumesFull}
                   initial={
                     letter && {
                       body: letter.body,

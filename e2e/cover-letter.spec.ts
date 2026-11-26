@@ -56,3 +56,34 @@ test("cover letter: a saved letter can be edited, saved and downloaded", async (
   await card.getByRole("button", { name: "Download .txt" }).click();
   expect((await download).suggestedFilename()).toBe("Cover Letter - Letter Co.txt");
 });
+
+test("cover letter: a CV can be uploaded from the tab and is picked straight away", async ({ page }) => {
+  await signUp(page);
+  const url = await addApplication(page, { company: "Upload Co", role: "Frontend Engineer" });
+  await page.goto(`${url}?tab=letter`);
+  await page.waitForLoadState("networkidle");
+  const card = page.getByRole("region", { name: "Cover letter" });
+  // Uploading here belongs to writing a letter, which needs Gemini on the server.
+  test.skip(await card.getByText("AI writing isn't set up on this server yet").isVisible(), "no Gemini key on this server");
+
+  // No CV yet: the upload form is right there, no trip to the CVs page.
+  await expect(card.getByText("Upload a CV first")).toBeVisible();
+  await card.locator("#cover-letter-cv-name").fill("CV First");
+  await card.locator("#cover-letter-cv-file").setInputFiles({ name: "first.pdf", mimeType: "application/pdf", buffer: pdfBytes("First") });
+  await card.getByRole("button", { name: "Upload" }).click();
+  await expect(card.getByLabel("CV for this application")).toHaveValue(/.+/);
+  await expect(card.getByLabel("CV for this application").locator("option:checked")).toHaveText("CV First");
+
+  // A second one, through the link beside the CV picker, replaces the pick.
+  await card.getByRole("button", { name: "+ Upload a new CV" }).click();
+  await card.locator("#cover-letter-cv-name").fill("CV Second");
+  await card.locator("#cover-letter-cv-file").setInputFiles({ name: "second.pdf", mimeType: "application/pdf", buffer: pdfBytes("Second") });
+  await card.getByRole("button", { name: "Upload" }).click();
+  await expect(card.getByText('"CV Second" is uploaded and picked for this letter.')).toBeVisible();
+  await expect(card.getByLabel("CV for this application").locator("option:checked")).toHaveText("CV Second");
+
+  // Free keeps 2 CVs: the link gives way to where room can be made.
+  await expect(card.getByRole("button", { name: "+ Upload a new CV" })).toHaveCount(0);
+  await expect(card.getByText("Your plan's CV list is full.")).toBeVisible();
+  await expect(card.getByRole("link", { name: "Manage CVs" })).toHaveAttribute("href", "/resumes");
+});

@@ -344,7 +344,17 @@ export function PdfFileDrop({
   );
 }
 
-export function ResumeUploadForm({ limitMessage }: { limitMessage: string | null }) {
+export function ResumeUploadForm({
+  limitMessage,
+  idPrefix = "resume",
+  onUploaded,
+}: {
+  limitMessage: string | null;
+  /** Prefix for the form's element ids, so the form can sit on a page that has another one. */
+  idPrefix?: string;
+  /** Called with the new CV once it is saved. */
+  onUploaded?: (created: { id: string; name: string }) => void;
+}) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState(async (prev: Parameters<typeof uploadResume>[0], formData: FormData) => {
@@ -352,6 +362,7 @@ export function ResumeUploadForm({ limitMessage }: { limitMessage: string | null
     if (res?.ok) {
       form.current?.reset();
       setSelectedFile(null);
+      if (res.created) onUploaded?.(res.created);
     }
     return res;
   }, undefined);
@@ -367,22 +378,22 @@ export function ResumeUploadForm({ limitMessage }: { limitMessage: string | null
     <form ref={form} action={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-12">
         <div className="sm:col-span-5">
-          <label htmlFor="resume-name" className="label">{copy.nameLabel}</label>
+          <label htmlFor={`${idPrefix}-name`} className="label">{copy.nameLabel}</label>
           <input
-            id="resume-name"
+            id={`${idPrefix}-name`}
             name="name"
             maxLength={60}
             className="input"
             placeholder={selectedFile ? selectedFile.name.replace(/\.pdf$/i, "") : copy.namePlaceholder}
-            aria-describedby="resume-name-help"
+            aria-describedby={`${idPrefix}-name-help`}
           />
-          <p id="resume-name-help" className="mt-1 text-xs text-ink-muted">{copy.nameHelp}</p>
+          <p id={`${idPrefix}-name-help`} className="mt-1 text-xs text-ink-muted">{copy.nameHelp}</p>
         </div>
 
         <div className="sm:col-span-7">
-          <label htmlFor="resume-file" className="label">{copy.fileLabel}</label>
+          <label htmlFor={`${idPrefix}-file`} className="label">{copy.fileLabel}</label>
           <PdfFileDrop
-            id="resume-file"
+            id={`${idPrefix}-file`}
             name="file"
             label={copy.fileLabel}
             selected={selectedFile}

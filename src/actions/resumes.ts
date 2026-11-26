@@ -14,7 +14,9 @@ function refresh() {
   revalidatePath("/applications", "layout");
 }
 
-export async function uploadResume(_: FormState, formData: FormData): Promise<FormState> {
+export type UploadResumeState = (NonNullable<FormState> & { /** The CV just created, with its name. */ created?: { id: string; name: string } }) | undefined;
+
+export async function uploadResume(_: UploadResumeState, formData: FormData): Promise<UploadResumeState> {
   const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
   const copy = t.resumes;
 
@@ -36,12 +38,13 @@ export async function uploadResume(_: FormState, formData: FormData): Promise<Fo
   const name = resumeDisplayName(formData.get("name"), fileName);
   // Read the PDF once now, so the CV and JobFinder pages never have to load the file again.
   const profile = await profileFromPdf(bytes);
-  await db.resume.create({
+  const created = await db.resume.create({
     data: { userId: user.id, name, fileName, size: bytes.length, profile, file: { create: { data: bytes } } },
+    select: { id: true, name: true },
   });
   refresh();
   revalidatePath("/jobs");
-  return { ok: true, message: copy.uploaded(name) };
+  return { ok: true, message: copy.uploaded(name), created };
 }
 
 export async function deleteResume(id: string) {
