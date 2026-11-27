@@ -4,7 +4,7 @@
 
 **Lacak setiap lamaran kerja, dari lowongan pertama sampai offer.**
 
-Board Kanban, timeline aktivitas, dan dashboard insight dalam satu aplikasi web yang rapi.
+Board Kanban, timeline aktivitas, dashboard insight, dan surat lamaran yang ditulis AI dari CV-mu, dalam satu aplikasi web yang rapi.
 
 [![CI](https://github.com/ryanmhildan/applytrack/actions/workflows/ci.yml/badge.svg)](https://github.com/ryanmhildan/applytrack/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
@@ -25,7 +25,7 @@ Board Kanban, timeline aktivitas, dan dashboard insight dalam satu aplikasi web 
 
 ## Tentang
 
-ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamaran menjadi kartu di board Kanban, setiap perubahan tercatat otomatis di timeline, dan dashboard menunjukkan seberapa efektif proses melamarmu: berapa yang dibalas, berapa yang lanjut ke interview, dan mana yang perlu di-follow-up.
+ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamaran menjadi kartu di board Kanban, setiap perubahan tercatat otomatis di timeline, dan dashboard menunjukkan seberapa efektif proses melamarmu: berapa yang dibalas, berapa yang lanjut ke interview, dan mana yang perlu di-follow-up. Saat siap melamar, ApplyTrack membaca deskripsi lowongan dari link-nya dan menulis draf surat lamaran dengan Google Gemini dari CV yang kamu pilih, sementara analisis CV dan JobFinder membantu menemukan posisi yang cocok dengan skill-mu.
 
 > **Coba langsung.** Setelah `npm run setup`, masuk dengan akun demo `demo@applytrack.dev` / `demo1234`. Akun demo berpaket Plus dan sudah berisi 23 lamaran serta 2 versi CV, jadi semua fitur langsung terlihat.
 
@@ -41,20 +41,28 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
     <td align="center"><b>Detail lamaran</b>: tab Aktivitas, Detail, dan Surat lamaran.</td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/cover-letter.png" alt="Tab Surat lamaran: pilihan CV dan bahasa, deskripsi lowongan, dan surat yang ditulis Gemini" /></td>
     <td><img src="docs/screenshots/import.png" alt="Form lamaran baru yang terisi dari halaman JobStreet yang ditempel" /></td>
-    <td><img src="docs/screenshots/insights.png" alt="Response rate, interview rate, dan offer per job board" /></td>
   </tr>
   <tr>
+    <td align="center"><b>Surat lamaran AI</b>: Gemini menulis draf dari CV dan deskripsi lowongan, lalu bisa diedit, disalin, atau diunduh.</td>
     <td align="center"><b>Impor lowongan</b>: tempel link, atau salin-tempel halaman JobStreet, lalu form terisi sendiri.</td>
-    <td align="center"><b>Insight per job board</b>: sumber mana yang paling sering membalas.</td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/insights.png" alt="Response rate, interview rate, dan offer per job board" /></td>
     <td><img src="docs/screenshots/resumes.png" alt="Halaman CV dengan response rate per versi CV" /></td>
-    <td><img src="docs/screenshots/reminder-email.png" alt="Contoh email pengingat harian" /></td>
   </tr>
   <tr>
+    <td align="center"><b>Insight per job board</b>: sumber mana yang paling sering membalas.</td>
     <td align="center"><b>Versi CV</b>: simpan PDF tiap versi, pilih per lamaran, dan bandingkan response rate-nya.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/reminder-email.png" alt="Contoh email pengingat harian" /></td>
+    <td><img src="docs/screenshots/settings.png" alt="Halaman Pengaturan: pengingat follow-up, zona waktu, pengingat email, dan alamat email" /></td>
+  </tr>
+  <tr>
     <td align="center"><b>Pengingat email harian</b>: interview hari ini dan besok, serta follow-up yang jatuh tempo.</td>
+    <td align="center"><b>Pengaturan</b>: pengingat follow-up, zona waktu, dan pengingat email; di bawahnya ganti email, password, dan keluar dari semua perangkat.</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/jobs.png" alt="JobFinder: daftar lowongan dengan filter dan skor kecocokan skill CV" /></td>
@@ -96,7 +104,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Board Kanban** dengan lima kolom: Wishlist → Applied → Interview → Offer / Rejected. Kartu bisa digeser antar kolom dan diurutkan ulang, dengan update optimistis dan rollback otomatis bila server gagal.
 - **Board ramah ponsel.** Di layar kecil, kolom diganti tab status beserta jumlahnya. Kartu dipindah dengan tombol *Pindah ke tahap berikutnya* atau lewat bottom sheet berisi semua status, karena drag & drop tidak berjalan di layar sentuh.
 - **Impor dari link lowongan.** Tempel link LinkedIn, Glints, Kalibrr, atau job board lain, lalu perusahaan, posisi, lokasi, dan gaji terisi otomatis dari data terstruktur halamannya (`JobPosting` schema.org), dengan judul halaman sebagai cadangan. Deskripsi lowongannya ikut dibaca (HTML diubah menjadi teks, butir daftar menjadi "- …") dan disimpan di lamaran untuk menulis surat lamaran; dari halaman JobStreet yang disalin-tempel, teks iklan di antara tombol lamar dan bagian akhir halaman ikut diambil. Permintaan ke URL pengguna dilindungi dari SSRF: hanya alamat publik yang boleh diakses, termasuk setelah redirect dan saat koneksi dibuat.
-- **Salin-tempel halaman JobStreet.** JobStreet tidak bisa dibaca dari link, jadi pengguna cukup menekan Ctrl+A lalu Ctrl+C di halaman lowongannya dan menempelkannya di kotak impor. Posisi, perusahaan, lokasi, dan gaji dibaca dari teks itu langsung di browser.
+- **Salin-tempel halaman JobStreet.** JobStreet tidak bisa dibaca dari link, jadi pengguna cukup menekan Ctrl+A lalu Ctrl+C di halaman lowongannya dan menempelkannya di kotak impor. Posisi, perusahaan, lokasi, gaji, dan teks iklannya dibaca dari teks itu langsung di browser.
 - **Bookmarklet "Simpan ke ApplyTrack"** (opsional) untuk situs yang memblokir impor dari server, seperti JobStreet. Bookmarklet membaca halaman lowongan yang sedang dibuka di browser pengguna, lalu membuka form lamaran baru yang sudah terisi. Bila pengguna belum login, mereka kembali ke form itu setelah login (`?next=` yang dibatasi ke path di situs sendiri).
 - **Versi CV per lamaran.** Unggah CV dalam PDF (maks. 2 MB) di halaman *CV*, lalu pilih CV yang dikirim di setiap lamaran. CV itu bisa diunduh lagi dari halaman detail lamaran. Hanya file berawalan tanda tangan `%PDF-` yang diterima, dan unduhan dikirim sebagai lampiran dengan CSP `sandbox` supaya file tidak pernah dirender di domain aplikasi. Free menyimpan 2 CV, Plus 10, Pro tanpa batas.
 - **CV mana yang membawamu ke interview.** Halaman CV membandingkan setiap versi CV dengan semua lamaran yang sudah dikirim: tahapan per CV (offer, interview, ditolak, belum ada kabar), interview rate, response rate, jumlah offer, dan median berapa hari sampai perusahaan membalas, dihitung dari timeline aktivitas. CV dengan kurang dari 5 lamaran terkirim ditandai "data masih sedikit" dan tidak ikut dibandingkan. Semua paket melihat satu kalimat insight tentang CV terbaik; rinciannya untuk Plus dan Pro.
@@ -111,7 +119,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 
 ### JobFinder, analisis CV, dan surat lamaran
 
-- **JobFinder** (`/jobs`, Plus dan Pro): katalog lowongan contoh yang bisa disaring berdasarkan kata kunci, 38 provinsi, jenis pekerjaan, rentang gaji, level pengalaman, dan platform (JobStreet, Glints, LinkedIn, Indeed). Setiap lowongan diberi skor kecocokan skill terhadap CV yang dipilih, dan bisa disimpan ke board sebagai *Wishlist* atau *Applied* dengan satu klik tanpa menduplikasi lamaran yang sudah ada. Katalog yang sama muncul di bawah form lamaran baru untuk mengisi form secara otomatis. Katalog ini **data contoh** yang ditulis di [`src/lib/jobfinder.ts`](src/lib/jobfinder.ts), dan halamannya mengatakan begitu: nama perusahaannya fiktif, gajinya perkiraan, dan tidak ada tanggal posting. Setiap kartu menautkan ke pencarian posisi yang sama di JobStreet, Glints, LinkedIn, atau Indeed, supaya pengguna bisa menemukan lowongan asli lalu menambahkannya lewat impor link.
+- **JobFinder** (`/jobs`, Plus dan Pro): katalog lowongan contoh yang bisa disaring berdasarkan kata kunci, 38 provinsi, jenis pekerjaan, rentang gaji, level pengalaman, dan platform (JobStreet, Glints, LinkedIn, Indeed). Setiap lowongan diberi skor kecocokan skill terhadap CV yang dipilih, dan bisa disimpan ke board sebagai *Wishlist* atau *Applied* dengan satu klik tanpa menduplikasi lamaran yang sudah ada. Katalog yang sama tersedia (terlipat) di bawah form lamaran baru untuk mengisi form secara otomatis. Katalog ini **data contoh** yang ditulis di [`src/lib/jobfinder.ts`](src/lib/jobfinder.ts), dan halamannya mengatakan begitu: nama perusahaannya fiktif, gajinya perkiraan, dan tidak ada tanggal posting. Setiap kartu menautkan ke pencarian posisi yang sama di JobStreet, Glints, LinkedIn, atau Indeed, supaya pengguna bisa menemukan lowongan asli lalu menambahkannya lewat impor link.
 - **Analisis CV** di halaman *CV* (Plus dan Pro): pilih CV tersimpan atau tarik-lepas PDF baru, lalu skill, ringkasan, dan posisi yang cocok dibaca dari isinya. Teks PDF dibaca dengan [PDF.js](https://mozilla.github.io/pdf.js/) (lewat `unpdf`), jadi PDF terkompresi dari Word, Google Docs, dan Canva ikut terbaca. CV hasil scan yang hanya berisi gambar diberi tahu apa adanya, tanpa skill tebakan. Hasilnya disimpan di database saat CV diunggah atau dianalisis, sehingga halaman CV dan JobFinder tidak perlu memuat ulang file PDF. File dicek dulu di browser (tanda tangan `%PDF-` dan batas 2 MB) sebelum diunggah. Analisis hanya berjalan setelah pengguna menyetujui pemrosesan, dan email serta nomor HP disensor sebelum teks diproses. Bila Gemini aktif, teks persetujuannya menyebut bahwa teks CV dikirim ke Google. PDF yang diunggah di sini hanya disimpan ke daftar CV kalau pengguna mencentang pilihannya (dan batas paket masih cukup); selain itu file hanya dianalisis. Bila `GEMINI_API_KEY` diisi, teks yang sudah disensor dikirim ke Google Gemini; tanpa itu, skill dicocokkan secara lokal.
 - **Surat lamaran dengan AI** di halaman detail lamaran (Free 3 surat per bulan, Plus dan Pro tanpa batas bulanan): pilih CV untuk lamaran itu, bahasa surat (Indonesia atau Inggris), dan boleh tempel deskripsi lowongannya. Gemini membaca teks CV (email dan nomor HP disensor dulu) lalu menulis surat 250–350 kata yang hanya memakai fakta dari CV, tanpa mengarang pengalaman atau angka. Surat disimpan per lamaran dan bisa diedit, disalin, atau diunduh sebagai `.txt`. CV yang dipilih ikut dipasang ke lamaran tersebut. CV baru bisa diunggah langsung dari tab itu ("+ Unggah CV baru" di samping pilihan CV) dan langsung terpilih, tanpa pindah ke halaman CV; kalau daftar CV paket sudah penuh, tautannya diganti keterangan dan tautan ke halaman CV. Surat hanya ditulis setelah pengguna menyetujui pengiriman CV ke Google, dan dibatasi 15 surat per jam per akun supaya kuota Gemini tidak dihabiskan satu akun. Jatah Free dihitung per bulan kalender WIB, diambil secara atomik (dua permintaan bersamaan tidak bisa melewati batas), dan dikembalikan bila Gemini gagal menulis. Kartu menampilkan sisa jatah; saat habis, kartu menyebut tanggal jatah bertambah lagi. Kotak deskripsi lowongan terisi sendiri dari deskripsi yang tersimpan saat impor; untuk lamaran yang punya link tapi belum punya deskripsi, tombol "Ambil dari link lowongan" membacanya lewat jalur impor yang sama (perlindungan SSRF dan batas impor ikut berlaku), dan JobStreet yang memblokir pembacaan dari server diberi petunjuk untuk menempel iklannya. Fitur ini butuh `GEMINI_API_KEY`; tanpa itu, kartunya menjelaskan bahwa penulisan dengan AI belum aktif.
 
@@ -154,9 +162,9 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 | Autentikasi | `bcryptjs`, JWT dengan [`jose`](https://github.com/panva/jose), Google OAuth 2.0 + PKCE |
 | Gambar | [`sharp`](https://sharp.pixelplumbing.com) |
 | PDF | [`unpdf`](https://github.com/unjs/unpdf) (PDF.js) untuk membaca teks CV |
-| AI (opsional) | [Google Gemini API](https://ai.google.dev) untuk analisis CV |
-| Testing | [Vitest](https://vitest.dev) |
-| CI | GitHub Actions: lint, typecheck, test, migrate, build |
+| AI (opsional) | [Google Gemini API](https://ai.google.dev) untuk analisis CV dan menulis surat lamaran |
+| Testing | [Vitest](https://vitest.dev) untuk unit test, [Playwright](https://playwright.dev) untuk test end-to-end |
+| CI | GitHub Actions: lint, typecheck, unit test, migrasi, build, dan test end-to-end |
 
 ## Memulai
 
@@ -196,7 +204,7 @@ Buka [http://localhost:3000](http://localhost:3000).
 | `GOOGLE_CLIENT_ID` | | Client ID untuk login Google. |
 | `GOOGLE_CLIENT_SECRET` | | Client secret untuk login Google. |
 | `APP_URL` | | URL publik aplikasi, misalnya `https://applytrack.example.com`. Dipakai untuk link di email (pengingat, reset password, verifikasi, ganti email). Di Vercel, domain produksi dipakai bila ini kosong; di server lain wajib diisi di produksi. |
-| `RESEND_API_KEY` | | API key [Resend](https://resend.com) untuk mengirim pengingat email. Tanpa ini, email dicetak ke log server saat development. |
+| `RESEND_API_KEY` | | API key [Resend](https://resend.com) untuk semua email: pengingat harian, lupa password, verifikasi email, dan ganti email. Tanpa ini, email dicetak ke log server saat development; di produksi email-email itu gagal terkirim, jadi isi sebelum aplikasi dipakai orang lain. |
 | `EMAIL_FROM` | | Alamat pengirim di domain yang sudah diverifikasi di Resend. |
 | `CRON_SECRET` | | Rahasia untuk memanggil `/api/cron/reminders`. |
 | `GEMINI_API_KEY` | | API key [Google AI Studio](https://aistudio.google.com/apikey) untuk analisis CV dan surat lamaran. Tanpa ini, skill dicocokkan secara lokal dan surat lamaran tidak tersedia. |
@@ -208,10 +216,10 @@ Membuat `SESSION_SECRET` acak:
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-### Pengingat email (opsional)
+### Email (Resend)
 
-1. Buat akun di [Resend](https://resend.com), verifikasi domain pengirim, lalu isi `RESEND_API_KEY` dan `EMAIL_FROM`.
-2. Isi `CRON_SECRET` dengan string acak, lalu panggil route ini sekali sehari pukul 00.00 UTC (07.00 WIB). Di Vercel, `vercel.json` sudah menjadwalkannya; di server lain, pakai cron:
+1. Buat akun di [Resend](https://resend.com), verifikasi domain pengirim, lalu isi `RESEND_API_KEY`, `EMAIL_FROM`, dan `APP_URL`. Ini dibutuhkan untuk email akun (lupa password, verifikasi, ganti email) maupun pengingat.
+2. Untuk pengingat harian, isi juga `CRON_SECRET` dengan string acak, lalu panggil route ini sekali sehari pukul 00.00 UTC (07.00 WIB). Di Vercel, `vercel.json` sudah menjadwalkannya; di server lain, pakai cron:
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" https://applytrack.example.com/api/cron/reminders
@@ -235,12 +243,15 @@ Akun Google digabung otomatis dengan akun password yang memakai email sama, asal
 | `npm run build` | Build untuk produksi |
 | `npm start` | Menjalankan hasil build produksi |
 | `npm test` | Menjalankan unit test |
+| `npm run test:watch` | Unit test dalam mode watch |
+| `npm run test:e2e` | Test end-to-end dengan Playwright (lihat [Testing](#testing)) |
 | `npm run typecheck` | Pemeriksaan tipe TypeScript |
 | `npm run lint` | ESLint |
 | `npm run setup` | Migrasi database dan isi data demo |
 | `npm run db:migrate` | Membuat atau menjalankan migrasi Prisma |
 | `npm run db:seed` | Reset akun demo beserta datanya |
 | `npm run db:seed-account -- <email>` | Mengisi akun yang sudah ada dengan data lamaran contoh |
+| `npm run vercel-build` | Dipakai Vercel saat deploy: menjalankan migrasi, me-reset akun demo ke data contoh, lalu build. Akun lain tidak tersentuh. |
 | `npm run db:set-plan -- <email> <FREE|PLUS|PRO>` | Mengganti paket sebuah akun selama pembayaran belum ada. Memakai `DATABASE_URL`, jadi arahkan ke database produksi untuk mengubah akun di situs live. |
 
 ## Arsitektur
@@ -266,10 +277,16 @@ src/
 │   ├── resumes.ts           # validasi PDF, nama unduhan, statistik per CV
 │   ├── jobfinder.ts         # katalog lowongan contoh, filter, skill dari teks CV, sensor data pribadi
 │   ├── pdf-text.ts          # baca teks PDF (PDF.js lewat unpdf)
+│   ├── base64-polyfill.ts   # base64 Uint8Array sesuai spesifikasi, dipasang sebelum PDF.js (lihat Keputusan desain)
 │   ├── gemini.ts            # satu panggilan ke Google Gemini, dipakai analisis CV dan surat lamaran
 │   ├── cover-letter.ts      # prompt surat lamaran dan pembersihan hasilnya (murni, mudah dites)
 │   ├── resume-profile.ts    # simpan dan ambil hasil analisis per CV
 │   ├── activity-heatmap.ts  # kalender aktivitas dashboard (murni, mudah dites)
+│   ├── calendar.ts          # kalender interview, file .ics, dan link Google Calendar (murni, mudah dites)
+│   ├── interviews.ts        # ambil jadwal interview untuk kalender dan ekspor .ics
+│   ├── time-zone.ts         # jam dan tanggal di zona waktu pengguna (murni, mudah dites)
+│   ├── csv.ts               # baca dan tulis CSV (RFC 4180)
+│   ├── application-csv.ts   # impor dan ekspor lamaran lewat CSV: kenali kolom, rapikan nilai
 │   ├── job-sources.ts       # pengenalan job board dari URL lowongan
 │   ├── job-import.ts        # baca detail dan deskripsi lowongan dari HTML (JSON-LD, og:title) atau teks tempelan
 │   ├── job-fetch.ts         # ambil halaman lowongan dengan aman (anti-SSRF, retry)
@@ -289,13 +306,20 @@ src/
 │   ├── login-throttle.ts    # penyimpanan penghitung login gagal di database
 │   ├── pwned.ts             # cek password bocor (Have I Been Pwned, k-anonymity)
 │   ├── google-oauth.ts      # OAuth Google + PKCE, verifikasi ID token
+│   ├── avatar.ts            # olah foto profil dengan sharp (256×256 WebP)
+│   ├── avatar-url.ts        # alamat foto profil: unggahan, foto Google, atau tidak ada
+│   ├── cron-auth.ts         # cek CRON_SECRET untuk route /api/cron
+│   ├── demo.ts              # akun demo bersama dan aksi yang dikunci untuknya
 │   ├── dal.ts               # Data Access Layer: sesi → user, cek kepemilikan data
 │   └── db.ts                # Prisma client
 └── proxy.ts                 # redirect cepat berbasis cookie (Next.js 16 Proxy)
 prisma/
 ├── schema.prisma            # User, Avatar, Application, Activity, CoverLetter, Resume, ResumeFile, AuthToken, LoginThrottle
 ├── migrations/
-└── seed.ts                  # data demo
+├── seed.ts                  # reset akun demo (npm run db:seed)
+├── demo-data.ts             # data lamaran dan CV contoh untuk akun demo
+├── seed-account.ts          # isi akun yang sudah ada dengan data contoh
+└── set-plan.ts              # ganti paket sebuah akun (npm run db:set-plan)
 ```
 
 ### Keputusan desain
@@ -305,6 +329,7 @@ prisma/
 - **Validasi di server.** Semua input diparse dengan Zod di Server Action. Link lowongan dibatasi ke `http(s)` untuk mencegah link `javascript:`. Saat validasi gagal, nilai yang sudah diketik dikembalikan ke form.
 - **Tidak membocorkan akun.** Email yang tidak terdaftar dan password yang salah menghasilkan pesan yang sama.
 - **Sesi bisa dicabut tanpa tabel sesi.** JWT tetap *stateless*, tetapi DAL sudah membaca user di setiap request. Membandingkan `sessionVersion` di token dengan di database tidak menambah query, dan cukup untuk mencabut semua sesi sekaligus.
+- **Polyfill base64 sendiri sebelum PDF.js.** PDF.js memasang `Uint8Array.fromBase64`/`toBase64` versinya sendiri yang mengabaikan opsi `base64url`, padahal `jose` memakai fungsi itu untuk memverifikasi token Google dan menandatangani sesi. `base64-polyfill.ts` dimuat lebih dulu dengan versi yang sesuai spesifikasi, dan ada unit test yang memastikan sesi tetap valid setelah PDF dibaca.
 - **Render dinamis per request.** Hampir semua halaman bergantung pada sesi pengguna, sehingga Cache Components dimatikan demi kesederhanaan tanpa mengorbankan kecepatan.
 
 ## Testing
