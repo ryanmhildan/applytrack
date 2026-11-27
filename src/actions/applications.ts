@@ -1,5 +1,6 @@
 "use server";
 
+import { descriptionText } from "@/lib/job-import";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -60,6 +61,8 @@ export async function createApplication(_: FormState, formData: FormData): Promi
       ...data,
       resumeId: await ownResumeId(user.id, data.resumeId),
       appliedAt,
+      // Read by the import, outside the schema: editing the application later never touches it.
+      jobDescription: descriptionText(formData.get("jobDescription"), { html: false }) ?? null,
       userId: user.id,
       position: (last?.position ?? -1) + 1,
       activities: {

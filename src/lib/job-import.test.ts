@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeEntities, foundAnything, parseJobPage, parseTitle } from "./job-import";
+import { decodeEntities, descriptionText, foundAnything, parseJobPage, parseTitle } from "./job-import";
 
 const page = (head: string) => `<!doctype html><html><head>${head}</head><body></body></html>`;
 const ld = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
@@ -95,5 +95,35 @@ describe("job import: unknown pages", () => {
 
   it("decodes numeric entities", () => {
     expect(decodeEntities("R&#38;D &#x2014; Ops")).toBe("R&D — Ops");
+  });
+});
+
+describe("job import: the job description", () => {
+  const ad =
+    "&lt;p&gt;Build our &lt;strong&gt;ordering dashboard&lt;/strong&gt; with a small team.&lt;/p&gt;" +
+    "&lt;ul&gt;&lt;li&gt;React &amp;amp; TypeScript&lt;/li&gt;&lt;li&gt;Testing with Playwright&lt;/li&gt;&lt;/ul&gt;";
+
+  it("reads the JobPosting description as plain text, with list items on their own lines", () => {
+    const html = `<script type="application/ld+json">${JSON.stringify({
+      "@type": "JobPosting",
+      title: "Frontend Developer",
+      hiringOrganization: { name: "PT Kopi Digital" },
+      description: ad,
+    })}</script>`;
+    expect(parseJobPage(html, "https://glints.com/id/opportunities/jobs/1").description).toBe(
+      "Build our ordering dashboard with a small team.\n- React & TypeScript\n- Testing with Playwright",
+    );
+  });
+
+  it("drops what is too short to be an ad, and anything that isn't text", () => {
+    expect(descriptionText("<p>Apply now</p>")).toBeUndefined();
+    expect(descriptionText(42)).toBeUndefined();
+  });
+
+  it("keeps < and > in plain text, and cuts a very long ad", () => {
+    expect(descriptionText("Salary <15 juta, experience >2 years, for a frontend developer role in South Jakarta, hybrid.", { html: false })).toContain(
+      "<15 juta, experience >2 years",
+    );
+    expect(descriptionText("x ".repeat(5000))!.length).toBeLessThanOrEqual(6000);
   });
 });

@@ -1,7 +1,7 @@
 // Cover letters on the application page. Writing one needs Gemini, which the test
 // server doesn't call: these cover the monthly Free limit, the no-key notice and the editor.
 import { expect, test } from "@playwright/test";
-import { insertCoverLetter, setCoverLettersUsed, setPlan } from "./db";
+import { insertCoverLetter, setCoverLettersUsed, setJobDescription, setPlan } from "./db";
 import { addApplication, openTab, pdfBytes, signUp } from "./helpers";
 
 test("cover letter: Free gets a few letters a month, then is told when more come", async ({ page }) => {
@@ -60,6 +60,8 @@ test("cover letter: a saved letter can be edited, saved and downloaded", async (
 test("cover letter: a CV can be uploaded from the tab and is picked straight away", async ({ page }) => {
   await signUp(page);
   const url = await addApplication(page, { company: "Upload Co", role: "Frontend Engineer" });
+  // As if the application had been imported with its job ad.
+  await setJobDescription(url.split("/").pop()!, "We need a frontend engineer who writes React and TypeScript, and tests with Playwright.");
   await page.goto(`${url}?tab=letter`);
   await page.waitForLoadState("networkidle");
   const card = page.getByRole("region", { name: "Cover letter" });
@@ -73,6 +75,9 @@ test("cover letter: a CV can be uploaded from the tab and is picked straight awa
   await card.getByRole("button", { name: "Upload" }).click();
   await expect(card.getByLabel("CV for this application")).toHaveValue(/.+/);
   await expect(card.getByLabel("CV for this application").locator("option:checked")).toHaveText("CV First");
+  // The application's job ad is already in the box; without a posting link there is nothing to fetch.
+  await expect(card.getByLabel("Job description (optional)")).toHaveValue(/writes React and TypeScript/);
+  await expect(card.getByRole("button", { name: "Get it from the posting link" })).toHaveCount(0);
 
   // A second one, through the link beside the CV picker, replaces the pick.
   await card.getByRole("button", { name: "+ Upload a new CV" }).click();

@@ -1,6 +1,6 @@
 // The four selling features: import, reminders, job board insights, CV versions.
 import { expect, test, type Page } from "@playwright/test";
-import { markEmailVerified } from "./db";
+import { jobDescriptionOf, markEmailVerified } from "./db";
 import { addApplication, openTab, pdfBytes, signUp } from "./helpers";
 
 const JOBSTREET_PAGE = [
@@ -16,6 +16,10 @@ const JOBSTREET_PAGE = [
   "Rp 5.000.000 – Rp 5.500.000 per month",
   "Posted 3h ago",
   "Quick apply",
+  "Job description",
+  "Prepare monthly financial reports for the site office and reconcile petty cash every week.",
+  "- At least 2 years in accounting",
+  "Report this job advert",
 ].join("\n");
 
 /** Fires the same paste event a real Ctrl+V does. */
@@ -42,8 +46,14 @@ test("a pasted JobStreet page fills in the form, and junk text is refused", asyn
   await expect(page.locator("#salaryMin")).toHaveValue("5000000");
   await expect(page.locator("#salaryMax")).toHaveValue("5500000");
 
+  // The ad under the header is kept too, for the cover letter.
+  await expect(page.getByText("The job description from this page is saved too")).toBeVisible();
+
   await page.getByRole("button", { name: "Save application" }).click();
   await expect(page.getByRole("heading", { name: "PT NUSABARA ABAD SINERGI" })).toBeVisible();
+  expect(await jobDescriptionOf(page.url().split("/").pop()!)).toBe(
+    "Job description\nPrepare monthly financial reports for the site office and reconcile petty cash every week.\n- At least 2 years in accounting",
+  );
 });
 
 test("internal addresses are never fetched by the link import", async ({ page }) => {

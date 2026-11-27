@@ -435,6 +435,7 @@ const en = {
       salaryMax: "Max salary (IDR/month)",
       status: "Status",
       appliedAt: "Date applied",
+      descriptionKept: "The job description from this page is saved too, for writing the cover letter.",
     },
     limitReached: (plan: string, max: number) =>
       `The ${plan} plan is limited to ${max} applications. Upgrade your plan in Settings to add more.`,
@@ -716,6 +717,17 @@ const en = {
     languages: { id: "Indonesian", en: "English" },
     jobDescriptionLabel: "Job description (optional)",
     jobDescriptionHint: "Paste the job ad so the letter answers what the company asks for. Without it the letter follows the role title.",
+    fetch: {
+      button: "Get it from the posting link",
+      fetching: "Reading the posting…",
+      done: (source: string) => `Filled in from ${source}. Check it, then write the letter.`,
+      noLink: "This application has no posting link. Add one under Details, or paste the job ad here.",
+      none: (source: string) => `${source} doesn't share the job description on this page. Open the posting and paste the ad here.`,
+      denied: (source: string) => `${source} can't be read from a link. Open the posting, select the ad, and paste it here.`,
+      unreachable: "Couldn't open the posting. Check the link under Details, or paste the ad here.",
+      tooMany: "Too many pages read in a short time. Try again in a few minutes, or paste the ad here.",
+      replace: "Replace what's in the box with the ad from the posting?",
+    },
     consent:
       "I agree that the text of this CV, with email and phone numbers removed, is sent to Google Gemini together with this job's details to write the letter. It still contains the rest of the CV, such as your name and work history.",
     generate: "Write with AI",

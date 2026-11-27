@@ -84,3 +84,44 @@ describe("pasted job page text", () => {
     expect(jobFromPastedText("Diposting kemarin")).toBeNull();
   });
 });
+
+describe("pasted page: the job ad", () => {
+  const page = `Skip to content
+Jobstreet
+Frontend Developer
+PT Kopi Digital
+View all jobs
+Jakarta Selatan, Jakarta Raya
+Developers/Programmers (Information & Communication Technology)
+Full time
+Posted 2d ago
+Quick apply
+Save
+About the role
+We are looking for a frontend developer to build our ordering dashboard.
+Requirements:
+- 2+ years with React and TypeScript
+- Salary <15 juta is negotiable, experience >2 years preferred
+Employer questions
+Your application will include the following questions:
+Report this job advert
+Be careful`;
+
+  it("keeps the ad between the buttons and the rest of the page", () => {
+    const job = jobFromPastedText(page);
+    expect(job?.role).toBe("Frontend Developer");
+    expect(job?.description).toBe(
+      [
+        "About the role",
+        "We are looking for a frontend developer to build our ordering dashboard.",
+        "Requirements:",
+        "- 2+ years with React and TypeScript",
+        "- Salary <15 juta is negotiable, experience >2 years preferred",
+      ].join("\n"),
+    );
+  });
+
+  it("leaves a teaser too short to be an ad out", () => {
+    expect(jobFromPastedText(ID_NO_SALARY)?.description).toBeUndefined();
+  });
+});

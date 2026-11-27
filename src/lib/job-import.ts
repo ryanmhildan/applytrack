@@ -5,6 +5,7 @@
 // then the page's og:title / <title> ("Role at Company", "Lowongan Role di Company").
 
 import { detectJobSource } from "./job-sources";
+import { JOB_DESCRIPTION_MAX } from "./cover-letter";
 
 export type ImportedJob = {
   company?: string;
@@ -14,6 +15,8 @@ export type ImportedJob = {
   jobUrl: string;
   salaryMin?: number;
   salaryMax?: number;
+  /** The job ad's text, kept for writing the cover letter. */
+  description?: string;
 };
 
 // Field limits from the application schema in validation.ts.
@@ -43,6 +46,36 @@ function clean(value: unknown, max: number) {
     .trim();
   return text ? text.slice(0, max).trim() : undefined;
 }
+
+/**
+ * A job ad as plain text: paragraphs and list items keep their own lines ("- " for items),
+ * tags and entities are gone, and it is cut to what a cover letter prompt takes.
+ * Undefined when too little is left to be a real description.
+ */
+export function descriptionText(raw: unknown, { html = true }: { html?: boolean } = {}) {
+  if (typeof raw !== "string") return undefined;
+  // Decode first: some sites put the HTML itself entity-encoded inside the JSON-LD string.
+  // Plain pasted text keeps its "<" and ">" ("pengalaman >2 tahun").
+  const text = (
+    html
+      ? decodeEntities(decodeEntities(raw))
+          .replace(/<\s*li\b[^>]*>/gi, "\n- ")
+          .replace(/<\s*br\s*\/?>/gi, "\n")
+          .replace(/<\/\s*(p|div|ul|ol|li|h[1-6]|section|tr)\s*>/gi, "\n")
+          .replace(/<[^>]*>/g, " ")
+      : raw
+  )
+    .split("\n")
+    .map((line) => line.replace(/[ \t ]+/g, " ").trim())
+    .filter((line) => line && line !== "-")
+    .join("\n")
+    .slice(0, JOB_DESCRIPTION_MAX)
+    .trim();
+  return text.length >= DESCRIPTION_MIN ? text : undefined;
+}
+
+/** Shorter than this, it is a teaser or a leftover label, not the job ad. */
+const DESCRIPTION_MIN = 80;
 
 // ---------- JSON-LD
 
@@ -129,6 +162,7 @@ function fromJsonLd(html: string): Partial<ImportedJob> {
     role: clean(posting.title, MAX.role),
     company: clean(nameOf(posting.hiringOrganization), MAX.company),
     location: clean(locationOf(posting), MAX.location),
+    description: descriptionText(posting.description),
     ...salaryOf(posting),
   };
 }
@@ -191,7 +225,7 @@ export function parseJobPage(html: string, url: string): ImportedJob {
   const titled = fromTitle(html);
   const pick = <K extends keyof ImportedJob>(key: K) => ld[key] ?? titled[key];
   const job: ImportedJob = { jobUrl: url, source: sourceFor(url) };
-  for (const key of ["company", "role", "location", "salaryMin", "salaryMax"] as const) {
+  for (const key of ["company", "role", "location", "salaryMin", "salaryMax", "description"] as const) {
     const value = pick(key);
     if (value !== undefined) (job as Record<string, unknown>)[key] = value;
   }
@@ -274,19 +308,32 @@ const POSTED = /^(diposting|posted|dipasang)\b/i;
 const WORK_TYPE = /^(full ?time|part ?time|penuh waktu|paruh waktu|contract\/temp|kontrak(\/temporer)?|casual\/vacation|kasual\/liburan|internship|magang|freelance)$/i;
 const SALARY_LINE = /\b(rp|idr)\b|gaji|salary/i;
 const COMPANY_EXTRAS = /^(lihat semua lowongan( kerja)?|view all jobs|\d(?:[.,]\d)?|\d[\d.,]*\s*(ulasan|reviews?))$/i;
+/** Buttons between the header and the ad itself. */
+const AD_ACTIONS = /^(quick apply|apply|apply now|save|lamar cepat|lamaran cepat|lamar|lamar sekarang|daftar|simpan)$/i;
+/** Where the ad ends and the rest of the page (questions, warnings, company profile) begins. */
+const AD_END =
+  /^(employer questions|pertanyaan (dari )?(perusahaan|pemberi kerja)|report this job( ad(vert)?)?|laporkan (iklan )?lowongan( (kerja|ini))?|be careful|berhati-hatilah|company profile|profil perusahaan|what can i earn|more jobs|lowongan (kerja )?lainnya)\b/i;
+
+/** The ad's own text, from the lines under "Posted …" up to where the page moves on to something else. */
+function adFromLines(lines: string[]) {
+  let start = 0;
+  while (start < lines.length && AD_ACTIONS.test(lines[start])) start++;
+  const end = lines.findIndex((line, i) => i >= start && AD_END.test(line));
+  return descriptionText(lines.slice(start, end === -1 ? undefined : end).join("\n"), { html: false });
+}
 
 /**
  * Application fields from a whole job page the user copied (Ctrl+A, Ctrl+C) and pasted.
  * Reads JobStreet's header block, which sits right above "Diposting … / Posted …":
  * role, company, [rating], [view all jobs], location, category, work type, [salary].
- * Null when the text doesn't look like that.
+ * The ad itself follows, and is kept as the description. Null when the text doesn't look like that.
  */
 export function jobFromPastedText(text: string): Omit<ImportedJob, "jobUrl"> | null {
-  const lines = text
+  const all = text
     .split(/\r?\n/)
     .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .slice(0, 80);
+    .filter(Boolean);
+  const lines = all.slice(0, 80);
   const posted = lines.findIndex((line) => POSTED.test(line));
   if (posted < 3) return null;
 
@@ -307,6 +354,7 @@ export function jobFromPastedText(text: string): Omit<ImportedJob, "jobUrl"> | n
     company: clean(company, MAX.company),
     location: clean(location, MAX.location),
     source: /jobstreet/i.test(head) ? sourceFor("https://www.jobstreet.co.id/") : undefined,
+    description: adFromLines(all.slice(posted + 1)),
     ...salary,
   };
   return job.role && job.company ? job : null;

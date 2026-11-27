@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
-import { generateCoverLetter, saveCoverLetter, type CoverLetterState } from "@/actions/cover-letter";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { fetchJobDescription, generateCoverLetter, saveCoverLetter, type CoverLetterState } from "@/actions/cover-letter";
 import { JOB_DESCRIPTION_MAX, LETTER_MAX, letterFileName, type LetterLanguage } from "@/lib/cover-letter";
 import { useI18n } from "@/i18n/client";
 import { ResumeUploadForm } from "./resume-forms";
@@ -23,6 +23,10 @@ type Props = {
   resumeId: string | null;
   /** Why no CV can be added (the plan's list is full), or null when one can. */
   uploadLimit: string | null;
+  /** The job ad kept on the application (imported or fetched earlier). */
+  jobDescription: string | null;
+  /** Where the job ad can be read from: the posting link's job board, or null without a link. */
+  postingSource: string | null;
   initial: SavedCoverLetter | null;
 };
 
@@ -53,6 +57,8 @@ function Writer({
   resumes,
   resumeId,
   uploadLimit,
+  jobDescription,
+  postingSource,
   initial,
   defaultLanguage,
   intl,
@@ -76,6 +82,20 @@ function Writer({
   const [uploading, setUploading] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
   const noResumes = resumes.length === 0;
+
+  // The job ad box can be filled from the posting link instead of by pasting.
+  const jobBox = useRef<HTMLTextAreaElement>(null);
+  const [fetching, startFetch] = useTransition();
+  const [fetched, setFetched] = useState<{ ok: boolean; text: string } | null>(null);
+  function fetchAd() {
+    if (jobBox.current?.value.trim() && !confirm(copy.fetch.replace)) return;
+    setFetched(null);
+    startFetch(async () => {
+      const result = await fetchJobDescription(applicationId);
+      if (result.ok && jobBox.current) jobBox.current.value = result.description;
+      setFetched(result.ok ? { ok: true, text: copy.fetch.done(postingSource ?? "") } : { ok: false, text: result.error });
+    });
+  }
 
   const uploadPanel = !uploadLimit && (
     <div id="cover-letter-upload" className="rounded-xl border border-line bg-surface-muted p-4">
@@ -170,17 +190,36 @@ function Writer({
             className="space-y-4"
           >
             <div>
-              <label htmlFor="cl-job" className="label">{copy.jobDescriptionLabel}</label>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <label htmlFor="cl-job" className="label">{copy.jobDescriptionLabel}</label>
+                {postingSource && (
+                  <button
+                    type="button"
+                    onClick={fetchAd}
+                    disabled={fetching}
+                    className="text-xs font-medium text-accent-ink underline-offset-4 hover:underline disabled:text-ink-muted disabled:no-underline"
+                  >
+                    {fetching ? copy.fetch.fetching : copy.fetch.button}
+                  </button>
+                )}
+              </div>
               <textarea
+                ref={jobBox}
                 id="cl-job"
                 name="jobDescription"
-                rows={4}
+                rows={6}
                 maxLength={JOB_DESCRIPTION_MAX}
                 className="input"
-                defaultValue={letter?.jobDescription ?? ""}
+                defaultValue={letter?.jobDescription ?? jobDescription ?? ""}
                 aria-describedby="cl-job-hint"
               />
-              <p id="cl-job-hint" className="mt-1 text-xs text-ink-muted">{copy.jobDescriptionHint}</p>
+              <p id="cl-job-hint" className="mt-1 text-xs" aria-live="polite">
+                {fetched ? (
+                  <span className={fetched.ok ? "text-success" : "text-danger"}>{fetched.text}</span>
+                ) : (
+                  <span className="text-ink-muted">{copy.jobDescriptionHint}</span>
+                )}
+              </p>
             </div>
             <label className="flex cursor-pointer items-start gap-2.5 text-xs text-ink-secondary">
               <input type="checkbox" name="consent" value="true" required className="mt-0.5 size-4 shrink-0 rounded border-line-strong accent-accent" />

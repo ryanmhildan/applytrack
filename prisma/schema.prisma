@@ -82,27 +82,29 @@ model Avatar {
 }
 
 model Application {
-  id          String       @id @default(cuid())
-  userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  company     String
-  role        String
-  location    String?
-  jobUrl      String?
-  source      String?
-  salaryMin   Int?
-  salaryMax   Int?
-  status      Status       @default(WISHLIST)
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company        String
+  role           String
+  location       String?
+  jobUrl         String?
+  // The job ad text, read when the application was imported or fetched later from jobUrl; the cover letter is written against it.
+  jobDescription String?
+  source         String?
+  salaryMin      Int?
+  salaryMax      Int?
+  status         Status       @default(WISHLIST)
   // Order of the card inside its board column (lower = higher up).
-  position    Int          @default(0)
-  appliedAt   DateTime?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  activities  Activity[]
+  position       Int          @default(0)
+  appliedAt      DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  activities     Activity[]
   // The CV version sent with this application. Deleting the CV keeps the application.
-  resumeId    String?
-  resume      Resume?      @relation(fields: [resumeId], references: [id], onDelete: SetNull)
-  coverLetter CoverLetter?
+  resumeId       String?
+  resume         Resume?      @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  coverLetter    CoverLetter?
 
   @@index([userId, status, position])
   @@index([resumeId])

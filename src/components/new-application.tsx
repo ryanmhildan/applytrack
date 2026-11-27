@@ -22,6 +22,7 @@ const toDefaults = (job: ImportedJob, resumeId?: string | null): ApplicationDefa
   jobUrl: job.jobUrl || undefined,
   salaryMin: job.salaryMin,
   salaryMax: job.salaryMax,
+  jobDescription: job.description,
   ...(resumeId ? { resumeId } : {}),
 });
 

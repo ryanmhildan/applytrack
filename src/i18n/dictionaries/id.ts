@@ -434,6 +434,7 @@ const id: Dictionary = {
       salaryMax: "Gaji max (Rp/bulan)",
       status: "Status",
       appliedAt: "Tanggal melamar",
+      descriptionKept: "Deskripsi lowongan dari halaman ini ikut disimpan, untuk menulis surat lamaran.",
     },
     limitReached: (plan: string, max: number) =>
       `Paket ${plan} dibatasi ${max} lamaran. Upgrade paket di Pengaturan untuk menambah lagi.`,
@@ -714,6 +715,17 @@ const id: Dictionary = {
     languages: { id: "Bahasa Indonesia", en: "Inggris" },
     jobDescriptionLabel: "Deskripsi lowongan (opsional)",
     jobDescriptionHint: "Tempel iklan lowongannya supaya surat menjawab apa yang dicari perusahaan. Tanpa ini, surat mengikuti nama posisinya.",
+    fetch: {
+      button: "Ambil dari link lowongan",
+      fetching: "Membaca halaman lowongan…",
+      done: (source: string) => `Diisi dari ${source}. Periksa dulu, lalu tulis suratnya.`,
+      noLink: "Lamaran ini belum punya link lowongan. Tambahkan di tab Detail, atau tempel iklan lowongannya di sini.",
+      none: (source: string) => `${source} tidak menyertakan deskripsi lowongan di halaman ini. Buka lowongannya lalu tempel iklannya di sini.`,
+      denied: (source: string) => `${source} tidak bisa dibaca dari link. Buka lowongannya, pilih teks iklannya, lalu tempel di sini.`,
+      unreachable: "Halaman lowongan tidak bisa dibuka. Periksa linknya di tab Detail, atau tempel iklannya di sini.",
+      tooMany: "Terlalu banyak halaman dibaca dalam waktu singkat. Coba lagi beberapa menit lagi, atau tempel iklannya di sini.",
+      replace: "Ganti isi kotak ini dengan iklan dari halaman lowongan?",
+    },
     consent:
       "Saya setuju teks CV ini, tanpa email dan nomor HP, dikirim ke Google Gemini bersama detail lowongan ini untuk menulis surat. Isi CV lainnya, seperti nama dan riwayat kerja, tetap ikut terkirim.",
     generate: "Tulis dengan AI",

@@ -6,10 +6,13 @@ import { requireUser } from "@/lib/dal";
 import { askGemini, type GeminiIssue } from "@/lib/gemini";
 import { redactContactDetails } from "@/lib/jobfinder";
 import { readPdfText } from "@/lib/pdf-text";
-import { takeCoverLetterSlot } from "@/lib/login-throttle";
+import { takeCoverLetterSlot, takeImportSlot } from "@/lib/login-throttle";
 import { minutesLeft } from "@/lib/rate-limit";
 import { JOB_DESCRIPTION_MAX, LETTER_MAX, buildCoverLetterPrompt, cleanLetter, isLetterLanguage, type LetterLanguage } from "@/lib/cover-letter";
 import { PLAN_INFO, quotaMonth, type PlanId } from "@/lib/plans";
+import { JobFetchError, fetchJobPage } from "@/lib/job-fetch";
+import { parseJobPage, sourceFor } from "@/lib/job-import";
+import { isFetchableUrl } from "@/lib/net";
 import { getI18n } from "@/i18n/server";
 
 export type CoverLetterState =
@@ -67,7 +70,7 @@ export async function generateCoverLetter(applicationId: string, _: CoverLetterS
   const jobDescription = String(formData.get("jobDescription") ?? "").trim().slice(0, JOB_DESCRIPTION_MAX);
 
   const [app, resume] = await Promise.all([
-    db.application.findFirst({ where: { id: applicationId, userId: user.id }, select: { id: true, company: true, role: true, location: true, resumeId: true } }),
+    db.application.findFirst({ where: { id: applicationId, userId: user.id }, select: { id: true, company: true, role: true, location: true, resumeId: true, jobDescription: true } }),
     db.resume.findFirst({
       where: { id: String(formData.get("resumeId") ?? ""), userId: user.id },
       select: { id: true, file: { select: { data: true } } },
@@ -105,8 +108,16 @@ export async function generateCoverLetter(applicationId: string, _: CoverLetterS
       create: { applicationId: app.id, language, jobDescription: jobDescription || null, body, generatedAt },
       update: { language, jobDescription: jobDescription || null, body, generatedAt },
     }),
-    // The CV the letter was written from is the one sent with this application.
-    ...(app.resumeId === resume.id ? [] : [db.application.update({ where: { id: app.id }, data: { resumeId: resume.id } })]),
+    // The CV the letter was written from is the one sent with this application,
+    // and a job ad pasted here becomes the application's own.
+    ...(app.resumeId === resume.id && (!jobDescription || jobDescription === app.jobDescription)
+      ? []
+      : [
+          db.application.update({
+            where: { id: app.id },
+            data: { resumeId: resume.id, ...(jobDescription && { jobDescription }) },
+          }),
+        ]),
   ]);
   revalidatePath(`/applications/${app.id}`);
   if (app.resumeId !== resume.id) revalidatePath("/resumes");
@@ -126,4 +137,34 @@ export async function saveCoverLetter(applicationId: string, _: CoverLetterState
   if (count === 0) return { error: copy.notFound };
   revalidatePath(`/applications/${applicationId}`);
   return { ok: true, message: copy.saved };
+}
+
+export type FetchDescriptionResult = { ok: true; description: string } | { ok: false; error: string };
+
+/**
+ * Reads the job ad from the application's posting link, through the same guarded
+ * fetch as the link import (no private addresses, counted toward its rate limit),
+ * and keeps it on the application.
+ */
+export async function fetchJobDescription(applicationId: string): Promise<FetchDescriptionResult> {
+  const [user, { t }] = await Promise.all([requireUser(), getI18n()]);
+  const copy = t.coverLetter.fetch;
+  const app = await db.application.findFirst({ where: { id: applicationId, userId: user.id }, select: { id: true, jobUrl: true } });
+  if (!app) return { ok: false, error: t.coverLetter.notFound };
+  const url = app.jobUrl ? isFetchableUrl(app.jobUrl) : null;
+  if (!url) return { ok: false, error: copy.noLink };
+  const source = sourceFor(url.href) ?? url.hostname;
+  if (!(await takeImportSlot(user.id))) return { ok: false, error: copy.tooMany };
+
+  try {
+    const page = await fetchJobPage(url.href);
+    const description = parseJobPage(page.html, page.url).description;
+    if (!description) return { ok: false, error: copy.none(source) };
+    await db.application.update({ where: { id: app.id }, data: { jobDescription: description } });
+    revalidatePath(`/applications/${app.id}`);
+    return { ok: true, description };
+  } catch (error) {
+    const reason = error instanceof JobFetchError ? error.reason : "unreachable";
+    return { ok: false, error: reason === "denied" ? copy.denied(source) : copy.unreachable };
+  }
 }

@@ -17,6 +17,8 @@ export type ApplicationDefaults = {
   status?: Status;
   appliedAt?: string | null; // yyyy-mm-dd
   resumeId?: string | null;
+  /** The job ad read by an import; sent along unseen and kept for the cover letter. */
+  jobDescription?: string | null;
 };
 
 export type ResumeOption = { id: string; name: string };
@@ -122,6 +124,13 @@ export function ApplicationForm({
           )}
         </div>
       </div>
+
+      {defaults.jobDescription && (
+        <>
+          <input type="hidden" name="jobDescription" value={defaults.jobDescription} />
+          <p className="text-xs text-ink-muted">{f.descriptionKept}</p>
+        </>
+      )}
 
       <div className="flex items-center gap-3">
         <button type="submit" disabled={pending} className="btn-primary">

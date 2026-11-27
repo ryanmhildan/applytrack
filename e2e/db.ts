@@ -60,3 +60,18 @@ export async function setCoverLettersUsed(email: string, used: number) {
     client.query(`UPDATE "User" SET "coverLetterMonth" = $2, "coverLettersUsed" = $3 WHERE email = $1`, [email, quotaMonth(), used]),
   );
 }
+
+/** Keeps a job ad on an application, as an import would. */
+export async function setJobDescription(applicationId: string, text: string) {
+  await withClient((client) => client.query(`UPDATE "Application" SET "jobDescription" = $2 WHERE id = $1`, [applicationId, text]));
+}
+
+/** The job ad kept on an application. */
+export async function jobDescriptionOf(applicationId: string) {
+  return withClient(async (client) => {
+    const { rows } = await client.query<{ jobDescription: string | null }>(`SELECT "jobDescription" FROM "Application" WHERE id = $1`, [
+      applicationId,
+    ]);
+    return rows[0]?.jobDescription ?? null;
+  });
+}

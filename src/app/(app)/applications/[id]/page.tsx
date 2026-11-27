@@ -13,6 +13,7 @@ import { geminiConfigured } from "@/lib/gemini";
 import { isLetterLanguage } from "@/lib/cover-letter";
 import { PLAN_INFO, canAddResume, coverLettersLeft, quotaMonth, quotaResetsOn } from "@/lib/plans";
 import { CoverLetterCard } from "@/components/cover-letter";
+import { sourceFor } from "@/lib/job-import";
 import { ApplicationTabs } from "@/components/application-tabs";
 
 export async function generateMetadata({ params }: PageProps<"/applications/[id]">): Promise<Metadata> {
@@ -139,7 +140,7 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
                   submitLabel={t.application.saveChanges}
                   defaults={{
                     ...app,
-                    appliedAt: app.appliedAt?.toISOString().slice(0, 10) ?? null,
+                    appliedAt: app.appliedAt?.toISOString().slice(0, 10) ?? null, jobDescription: undefined,
                   }}
                 />
                 <div className="mt-6 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
@@ -162,6 +163,8 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
                   resumes={resumes}
                   resumeId={app.resumeId}
                   uploadLimit={canAddResume(user.plan, resumes.length) ? null : t.coverLetter.resumesFull}
+                  jobDescription={app.jobDescription}
+                  postingSource={app.jobUrl ? (sourceFor(app.jobUrl) ?? null) : null}
                   initial={
                     letter && {
                       body: letter.body,
