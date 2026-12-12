@@ -14,7 +14,7 @@ export type Email = {
 export type SendResult = { ok: true; id?: string; logged?: boolean } | { ok: false; error: string };
 
 /** Resend's shared test sender only delivers to the Resend account's own address; set EMAIL_FROM for real use. */
-const DEFAULT_FROM = "ApplyTrack <onboarding@resend.dev>";
+const DEFAULT_FROM = "Atra <onboarding@resend.dev>";
 
 export function emailConfigured() {
   return Boolean(process.env.RESEND_API_KEY?.trim());

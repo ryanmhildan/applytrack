@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const interviews = id ? [await ownedInterview(user.id, id)].filter((i) => i !== null) : await interviewsBetween(user.id, now);
   if (id && !interviews.length) return new Response("Not found", { status: 404 });
 
-  const fileName = id ? `interview-${interviews[0].company.replace(/[^\w-]+/g, "-").toLowerCase() || "applytrack"}.ics` : "applytrack-interviews.ics";
+  const fileName = id ? `interview-${interviews[0].company.replace(/[^\w-]+/g, "-").toLowerCase() || "atra"}.ics` : "atra-interviews.ics";
   return new Response(buildIcs(interviews, now), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",

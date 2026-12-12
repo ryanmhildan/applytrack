@@ -83,7 +83,7 @@ export type CalendarInterview = {
   company: string;
   role: string;
   start: Date;
-  /** Link back to the application in ApplyTrack. */
+  /** Link back to the application in Atra. */
   url: string;
 };
 
@@ -141,7 +141,7 @@ function fold(line: string) {
 
 /** An iCalendar file with one event per interview, importable into any calendar app. */
 export function buildIcs(interviews: CalendarInterview[], now: Date) {
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ApplyTrack//Interviews//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Atra//Interviews//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
   for (const i of interviews) {
     lines.push(
       "BEGIN:VEVENT",

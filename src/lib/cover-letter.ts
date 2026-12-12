@@ -83,6 +83,6 @@ export function cleanLetter(text: string) {
 
 /** File name for the downloaded letter, safe on every OS. */
 export function letterFileName(company: string, language: LetterLanguage) {
-  const safe = company.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "ApplyTrack";
+  const safe = company.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "Atra";
   return `${language === "id" ? "Surat Lamaran" : "Cover Letter"} - ${safe}.txt`;
 }

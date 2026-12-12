@@ -16,7 +16,7 @@ const ATTEMPTS = 3;
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_REDIRECTS = 4;
 // Identifies the app like a link-preview bot; some boards serve less to unknown clients.
-const USER_AGENT = "Mozilla/5.0 (compatible; ApplyTrack/1.0; job link preview)";
+const USER_AGENT = "Mozilla/5.0 (compatible; Atra/1.0; job link preview)";
 
 export type FetchFailure = "invalidUrl" | "blocked" | "unreachable" | "notHtml" | "denied";
 

@@ -1,5 +1,5 @@
 // Step 2 of "Continue with Google": Google redirects back here with a code.
-// Signs the user in, linking or creating the ApplyTrack account by email.
+// Signs the user in, linking or creating the Atra account by email.
 import { NextResponse, type NextRequest } from "next/server";
 import { nextPathOr } from "@/lib/return-to";
 import { db } from "@/lib/db";

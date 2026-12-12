@@ -57,12 +57,12 @@ test("forgot password: the same answer for any email, and a one-time link that s
   // An address with no account gets the same answer as a real one.
   await page.locator("#email").fill("nobody-here@example.test");
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByText("If nobody-here@example.test has an ApplyTrack account")).toBeVisible();
+  await expect(page.getByText("If nobody-here@example.test has an Atra account")).toBeVisible();
 
   await page.goto("/forgot-password");
   await page.locator("#email").fill(account.email);
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByText(`If ${account.email} has an ApplyTrack account`)).toBeVisible();
+  await expect(page.getByText(`If ${account.email} has an Atra account`)).toBeVisible();
 
   const token = await issueLinkToken(account.email, "RESET_PASSWORD");
   await page.goto(`/reset-password?token=${token}`);

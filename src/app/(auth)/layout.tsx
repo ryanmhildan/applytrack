@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AuthShowcase } from "@/components/auth-showcase";
+import { AtraLogo } from "@/components/brand";
 import { Preferences } from "@/components/preferences";
 import { getI18n } from "@/i18n/server";
 
@@ -29,9 +30,8 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
           <Preferences />
         </header>
         <main className="flex flex-1 flex-col items-center justify-center gap-8 px-6 pb-16 pt-4">
-          <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight text-ink-strong lg:hidden">
-            <span aria-hidden className="size-2.5 rounded-full bg-accent" />
-            ApplyTrack
+          <Link href="/" className="text-ink-strong lg:hidden">
+            <AtraLogo markClassName="size-9 text-brand dark:text-ink-strong" wordClassName="text-xl" />
           </Link>
           {children}
         </main>

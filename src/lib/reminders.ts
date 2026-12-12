@@ -129,11 +129,11 @@ export function buildReminderEmail(input: BuildInput): ReminderEmail | null {
     `<div style="margin-top:2px;font-size:13px;color:#475569">${escapeHtml(detail)}</div></td></tr>`;
 
   const html =
-    `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0f172a">` +
+    `<!doctype html><html><body style="margin:0;background:#f5f6fa;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0f172a">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">` +
     `<tr><td>` +
-    `<p style="margin:0 0 20px;font-weight:700;font-size:16px">ApplyTrack</p>` +
+    `<p style="margin:0 0 20px;font-weight:600;font-size:16px;letter-spacing:0.18em;color:#1a3399">ATRA</p>` +
     `<p style="margin:0 0 4px">${escapeHtml(copy.greeting(input.name))}</p>` +
     `<p style="margin:0;color:#334155">${escapeHtml(copy.intro)}</p>` +
     (sorted.length
@@ -149,7 +149,7 @@ export function buildReminderEmail(input: BuildInput): ReminderEmail | null {
       ? section(copy.followUps, followUps.map(followUpLine).map((l) => row(l.href, l.title, l.when)).join("")) +
         `<p style="margin:8px 0 0;font-size:13px;color:#475569">${escapeHtml(copy.followUpHint)}</p>`
       : "") +
-    `<p style="margin:28px 0 0"><a href="${escapeHtml(`${input.appUrl}/dashboard`)}" style="display:inline-block;background:#1b64a6;color:#ffffff;padding:10px 18px;border-radius:8px;font-weight:600;text-decoration:none">${escapeHtml(copy.open)}</a></p>` +
+    `<p style="margin:28px 0 0"><a href="${escapeHtml(`${input.appUrl}/dashboard`)}" style="display:inline-block;background:#1a3399;color:#ffffff;padding:10px 18px;border-radius:8px;font-weight:600;text-decoration:none">${escapeHtml(copy.open)}</a></p>` +
     `</td></tr></table>` +
     `<p style="max-width:560px;margin:16px auto 0;font-size:12px;color:#64748b">${escapeHtml(copy.footer)} ` +
     `<a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#64748b">${escapeHtml(copy.unsubscribe)}</a></p>` +

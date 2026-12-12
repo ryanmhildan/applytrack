@@ -52,7 +52,7 @@ describe("letter helpers", () => {
   it("name the download after the company, safely", () => {
     expect(letterFileName("Tokopedia", "id")).toBe("Surat Lamaran - Tokopedia.txt");
     expect(letterFileName('PT A/B: "C"', "en")).toBe("Cover Letter - PT A B C.txt");
-    expect(letterFileName("   ", "en")).toBe("Cover Letter - ApplyTrack.txt");
+    expect(letterFileName("   ", "en")).toBe("Cover Letter - Atra.txt");
   });
 
   it("know the two letter languages", () => {

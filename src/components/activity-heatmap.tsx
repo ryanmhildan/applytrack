@@ -4,13 +4,13 @@ import { useMemo, useRef, useState } from "react";
 import type { HeatLevel, Heatmap } from "@/lib/activity-heatmap";
 import { useI18n } from "@/i18n/client";
 
-/** Teal ramp on the navy hero, levels 1–4. Level 0 is a faint white square. */
+/** Kunyit ramp on the cobalt hero, levels 1–4, ending at the logo star color. Level 0 is a faint white square. */
 const RAMP: Record<HeatLevel, string> = {
   0: "rgb(255 255 255 / 0.12)",
-  1: "oklch(52% 0.07 212)",
-  2: "oklch(64% 0.09 205)",
-  3: "oklch(76% 0.1 198)",
-  4: "oklch(89% 0.11 188)",
+  1: "oklch(48% 0.07 78)",
+  2: "oklch(62% 0.11 80)",
+  3: "oklch(75% 0.14 82)",
+  4: "#ffc21a",
 };
 
 /** A month label needs this many weeks of room, or it would run into the next one. */

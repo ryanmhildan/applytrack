@@ -4,6 +4,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { Icon } from "./icons";
 import { StatusIcon } from "../status-icon";
 import { SourceLogo } from "../source-logo";
+import { AtraTile, AtraWordmark } from "../brand";
 
 type SampleCard = { company: string; role: string; location: string; source: string };
 
@@ -65,9 +66,9 @@ export function ProductPreview({ copy }: { copy: Dictionary["landing"]["preview"
 
         {/* App header, as on the signed-in pages */}
         <div className="flex items-center gap-3 border-b border-line px-3 py-2 sm:px-4">
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-strong">
-            <span className="size-1.5 rounded-full bg-accent" />
-            ApplyTrack
+          <span className="flex items-center gap-1.5 text-[11px] text-ink-strong">
+            <AtraTile className="size-4" />
+            <AtraWordmark className="text-[10px]" />
           </span>
           <span className="flex items-center gap-0.5 text-[10px] text-ink-secondary">
             <span className="rounded-md px-1.5 py-0.5">Dashboard</span>

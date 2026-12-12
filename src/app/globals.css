@@ -6,26 +6,33 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-brand: var(--font-outfit); /* ATRA wordmark only */
 }
 
 /*
- * ApplyTrack design tokens — "Harbor" palette: quiet slate surfaces, deep
- * slate ink instead of pure black, and a calm deep-blue accent with teal and
- * sky as gentle gradient partners. Each token
- * becomes a Tailwind color, e.g. bg-page, border-line, text-ink-muted,
- * bg-accent, bg-status-applied-soft.
+ * Atra design tokens — "Kobalt Tua Kunyit": deep cobalt #1A3399 for the brand
+ * and every primary action, bright kunyit yellow #FFC21A for the star in the
+ * logo and small highlights, quiet cobalt-tinted neutrals. DESIGN.md (repo
+ * root) explains each token and when to use it. Each token becomes a Tailwind
+ * color, e.g. bg-page, border-line, text-ink-muted, bg-accent, bg-brand.
  */
 @theme {
+  /* Brand: fixed in both themes (logo, app tile, always-dark panels) */
+  --color-brand: #1a3399; /* kobalt tua: logo orbit, app icon tile */
+  --color-brand-deep: #0a1440; /* darkest cobalt: panels and dark logo backgrounds */
+  --color-star: #ffc21a; /* kunyit: the star in the logo, small highlights; never text on light */
+  --color-star-soft: #fff3cc; /* kunyit tint for highlight fills */
+
   /* Surfaces: quiet slate neutrals */
-  --color-page: oklch(97.8% 0.005 250); /* page background */
+  --color-page: #f5f6fa; /* page background */
   --color-surface: oklch(99.7% 0.002 250); /* cards, header, inputs */
   --color-surface-muted: oklch(96.4% 0.007 250); /* board columns, subtle fills, ghost hover */
-  --color-surface-drop: oklch(93.5% 0.035 230 / 0.7); /* board column under a drag */
+  --color-surface-drop: oklch(93% 0.04 268 / 0.7); /* board column under a drag */
 
   /* Lines */
   --color-line: oklch(92.8% 0.007 250); /* card and header borders */
   --color-line-strong: oklch(87.5% 0.01 250); /* inputs, ghost buttons, dashed empty column */
-  --color-line-hover: oklch(78% 0.06 235); /* board card hover */
+  --color-line-hover: oklch(76% 0.08 268); /* board card hover */
 
   /* Ink: deep slate, never pure black */
   --color-ink: oklch(30% 0.025 255); /* body text, headings */
@@ -36,19 +43,19 @@
   --color-ink-faint: oklch(72% 0.012 255); /* decorative only; fails AA for text */
   --color-on-ink: #ffffff; /* text on accent */
 
-  /* Always-dark navy panel (landing call to action, dashboard hero) */
-  --color-panel: oklch(25% 0.045 250);
+  /* Always-dark cobalt panel (landing call to action, dashboard hero) */
+  --color-panel: #0a1440;
   --color-on-panel: #ffffff;
 
-  /* Accent "Harbor": calm deep blue, with teal and sky as quiet gradient partners */
-  --color-accent: oklch(50% 0.13 245); /* primary button (white text about 6:1) */
-  --color-accent-hover: oklch(44% 0.12 245);
-  --color-accent-soft: oklch(95.3% 0.022 240); /* active nav, soft highlights */
-  --color-accent-ink: oklch(40% 0.11 245); /* text on accent-soft */
-  --color-accent-2: oklch(64% 0.1 195); /* teal: gradient partner */
-  --color-accent-3: oklch(72% 0.09 220); /* sky: gradient partner */
-  --color-chart: oklch(60% 0.11 235); /* weekly chart bars */
-  --color-hero-ink: oklch(30% 0.06 250); /* text on white buttons over the navy hero, same in both themes */
+  /* Accent: kobalt tua for primary actions, lighter cobalts as gradient partners */
+  --color-accent: #1a3399; /* primary button (white text 10.6:1) */
+  --color-accent-hover: #142a80;
+  --color-accent-soft: #e3e7f4; /* active nav, soft highlights */
+  --color-accent-ink: #1a3399; /* text on accent-soft (8.9:1) */
+  --color-accent-2: #4766e0; /* mid cobalt: gradient partner (white icons stay readable) */
+  --color-accent-3: #6f8bea; /* light cobalt: gradient partner */
+  --color-chart: #3a57c4; /* weekly chart bars */
+  --color-hero-ink: #0a1440; /* text on white buttons over the cobalt hero, same in both themes */
 
   /* Feedback */
   --color-danger: oklch(52% 0.17 20); /* destructive button text */
@@ -56,7 +63,7 @@
   --color-danger-soft: oklch(96.8% 0.014 15);
   --color-error: oklch(54% 0.18 22); /* field errors, inline alerts */
   --color-success: oklch(50% 0.11 165); /* inline success messages */
-  --color-link: oklch(50% 0.13 245); /* external links */
+  --color-link: #1a3399; /* external links */
 
   /* Pipeline status: dot/bar, badge background, badge text. Always paired with a label. */
   --color-status-wishlist: oklch(68% 0.04 255);
@@ -201,11 +208,11 @@
   --color-page: oklch(17% 0.012 250);
   --color-surface: oklch(21% 0.014 250);
   --color-surface-muted: oklch(25% 0.016 250);
-  --color-surface-drop: oklch(31% 0.05 230 / 0.75);
+  --color-surface-drop: oklch(31% 0.06 268 / 0.75);
 
   --color-line: oklch(29.5% 0.015 250);
   --color-line-strong: oklch(36% 0.017 250);
-  --color-line-hover: oklch(52% 0.08 235);
+  --color-line-hover: oklch(54% 0.1 268);
 
   --color-ink: oklch(90% 0.008 250);
   --color-ink-strong: oklch(97% 0.005 250);
@@ -213,25 +220,25 @@
   --color-ink-secondary: oklch(79% 0.013 250);
   --color-ink-muted: oklch(69% 0.015 250);
   --color-ink-faint: oklch(47% 0.015 250);
-  --color-on-ink: oklch(18% 0.03 250); /* dark text on the lighter night accent */
+  --color-on-ink: #0a1440; /* dark text on the lighter night accent */
 
-  --color-panel: oklch(25% 0.04 245);
+  --color-panel: #0e1a52;
   --color-on-panel: #ffffff;
 
-  --color-accent: oklch(74% 0.11 240);
-  --color-accent-hover: oklch(80% 0.1 240);
-  --color-accent-soft: oklch(30% 0.05 240);
-  --color-accent-ink: oklch(85% 0.07 240);
-  --color-accent-2: oklch(72% 0.1 192);
-  --color-accent-3: oklch(78% 0.08 220);
-  --color-chart: oklch(66% 0.1 235);
+  --color-accent: #93a7ff; /* light cobalt: dark text on it (on-ink) */
+  --color-accent-hover: #b0beff;
+  --color-accent-soft: #1d2a5c;
+  --color-accent-ink: #c6d0ff;
+  --color-accent-2: #6f8bea;
+  --color-accent-3: #8fa5f5;
+  --color-chart: #7d93ee;
 
   --color-danger: oklch(74% 0.14 18);
   --color-danger-line: oklch(42% 0.09 18);
   --color-danger-soft: oklch(28% 0.05 18);
   --color-error: oklch(74% 0.15 20);
   --color-success: oklch(78% 0.12 165);
-  --color-link: oklch(78% 0.1 240);
+  --color-link: #a9b9ff;
 
   --color-status-wishlist: oklch(68% 0.04 255);
   --color-status-wishlist-soft: oklch(28% 0.02 255);
@@ -253,16 +260,16 @@
   --shadow-lift: 0 2px 4px oklch(0% 0 0 / 0.35), 0 16px 32px -12px oklch(0% 0 0 / 0.65);
   --shadow-glow: 0 18px 40px -16px oklch(0% 0 0 / 0.6);
 
-  --page-glow-a: oklch(28% 0.04 240 / 0.4);
-  --page-glow-b: oklch(27% 0.035 195 / 0.3);
+  --page-glow-a: oklch(28% 0.06 266 / 0.45);
+  --page-glow-b: oklch(30% 0.05 85 / 0.18); /* faint kunyit */
 }
 
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
   color-scheme: light;
-  --page-glow-a: oklch(94% 0.025 235 / 0.55);
-  --page-glow-b: oklch(95.5% 0.02 195 / 0.5);
+  --page-glow-a: oklch(93% 0.035 266 / 0.55);
+  --page-glow-b: oklch(96% 0.05 90 / 0.45); /* faint kunyit */
 }
 
 body {
@@ -341,12 +348,12 @@ body {
 @utility field-error {
   @apply mt-1 text-xs text-error;
 }
-/* Dashboard hero: deep navy, dark enough for white text in both themes. The line field is drawn on a canvas on top. */
+/* Dashboard hero: deep cobalt, dark enough for white text in both themes. The line field is drawn on a canvas on top. */
 @layer components {
   .hero-surface {
     background-image:
-      radial-gradient(600px 260px at 85% 0%, oklch(45% 0.08 215 / 0.45), transparent 70%),
-      linear-gradient(135deg, oklch(24% 0.045 255), oklch(29% 0.055 240));
+      radial-gradient(600px 260px at 85% 0%, oklch(48% 0.14 266 / 0.5), transparent 70%),
+      linear-gradient(135deg, #0a1440, #16288a);
   }
 }
 
@@ -388,10 +395,11 @@ body {
       inset 0 1px 1px color-mix(in oklch, white 50%, transparent);
   }
   .footer-giant-text {
-    font-size: 17vw;
+    font-family: var(--font-brand);
+    font-size: 24vw;
     line-height: 0.75;
-    font-weight: 900;
-    letter-spacing: -0.05em;
+    font-weight: 500;
+    letter-spacing: 0.12em;
     color: transparent;
     -webkit-text-stroke: 1px color-mix(in oklch, var(--color-ink) 8%, transparent);
     background: linear-gradient(180deg, color-mix(in oklch, var(--color-accent) 18%, transparent) 0%, transparent 65%);

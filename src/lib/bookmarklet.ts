@@ -1,4 +1,4 @@
-// "Save to ApplyTrack" bookmarklet. It runs in the user's own browser on the
+// "Save to Atra" bookmarklet. It runs in the user's own browser on the
 // job page they have open, so it works on boards that block server-side
 // imports (JobStreet sits behind a bot challenge). It only reads the page and
 // opens /applications/new with what it found; nothing is saved until the user

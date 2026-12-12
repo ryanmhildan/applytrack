@@ -44,7 +44,7 @@ export async function GET() {
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="applytrack-${dayKey(new Date(), timeZone)}.csv"`,
+      "Content-Disposition": `attachment; filename="atra-${dayKey(new Date(), timeZone)}.csv"`,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
     },

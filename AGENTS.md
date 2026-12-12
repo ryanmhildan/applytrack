@@ -1,3 +1,7 @@
+## Design system
+
+Read `DESIGN.md` before changing UI, colors, the logo or emails. It describes the Atra brand (Bintang Orbit logo, Kobalt Tua Kunyit palette, ATRA wordmark) and the tokens in `src/app/globals.css`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

@@ -243,7 +243,7 @@ export function readImport(text: string): ImportPlan {
   return { ok: true, headers, columns, rows: body.map((fields, i) => readRow(fields, columns, i + 2)) };
 }
 
-/** Matching key for "already in ApplyTrack": company + role, ignoring case and spacing. */
+/** Matching key for "already in Atra": company + role, ignoring case and spacing. */
 export const duplicateKey = (company: string, role: string) => `${normalizeHeader(company)}|${normalizeHeader(role)}`;
 
 export type ImportOutcome = "create" | "duplicate" | "invalid" | "overLimit";

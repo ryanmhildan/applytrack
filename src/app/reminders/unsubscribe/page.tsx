@@ -3,6 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { verifyUnsubscribeToken } from "@/lib/token";
 import { getI18n } from "@/i18n/server";
+import { AtraLogo } from "@/components/brand";
 import { UnsubscribeButton } from "@/components/unsubscribe-button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,7 +22,7 @@ export default async function UnsubscribePage({ searchParams }: PageProps<"/remi
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
       <div className="card w-full max-w-md p-6 sm:p-8">
-        <p className="mb-6 font-bold text-ink-strong">ApplyTrack</p>
+        <AtraLogo className="mb-6 text-ink-strong" markClassName="size-7 text-brand dark:text-ink-strong" wordClassName="text-base" />
         <h1 className="text-xl font-semibold text-ink-strong">{copy.title}</h1>
         {user && value ? (
           <>

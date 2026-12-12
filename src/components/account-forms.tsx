@@ -33,7 +33,7 @@ function Saved({ state }: { state: FormState }) {
 /** Ring around the profile photo: none on Free, blue on Plus, gold on Pro. */
 const PLAN_RING: Record<PlanId, string> = {
   FREE: "",
-  PLUS: "bg-linear-to-tr from-sky-500 via-status-applied to-sky-300 p-[5px]",
+  PLUS: "bg-linear-to-tr from-accent via-accent-2 to-accent-3 p-[5px]",
   PRO: "bg-linear-to-tr from-amber-600 via-amber-300 to-yellow-200 p-[5px]",
 };
 
