@@ -1,6 +1,6 @@
 // Resets the demo account with realistic data: npm run db:seed. Its password comes
-// from demoPassword() (src/lib/demo.ts): demo1234 locally, DEMO_PASSWORD on the
-// deployed site. A deployment without DEMO_PASSWORD gets no demo account.
+// from demoPassword() (src/lib/demo.ts), which follows DEMO_MODE: demo1234 for a
+// public demo, DEMO_PASSWORD for a private one. With no password the account is deleted.
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
@@ -15,7 +15,7 @@ async function main() {
   const password = demoPassword();
   if (!password) {
     const { count } = await db.user.deleteMany({ where: { email: DEMO_EMAIL } });
-    console.log(count ? "No DEMO_PASSWORD set: deleted the demo account." : "No DEMO_PASSWORD set: no demo account.");
+    console.log(count ? "Demo off: deleted the demo account." : "Demo off: no demo account.");
     return;
   }
   const count = await resetDemoAccount(db, password);

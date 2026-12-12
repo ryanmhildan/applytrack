@@ -49,8 +49,8 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   const locked = await loginLockRemaining(email);
   if (locked > 0) return { message: t.auth.tooManyAttempts(minutesLeft(locked)), values: formValues(formData) };
 
-  // No demo password configured here (a deployment without DEMO_PASSWORD): an old
-  // demo account, if any, must not open with the public local password.
+  // Demo off here (DEMO_MODE=off, or private without DEMO_PASSWORD): an old demo
+  // account, if any, must not open with a password it was seeded with before.
   const user = isDemoAccount(email) && !demoPassword() ? null : await db.user.findUnique({ where: { email } });
   // Same message for unknown email, wrong password and Google-only accounts
   // (no password set): don't leak which accounts exist or how they sign in.

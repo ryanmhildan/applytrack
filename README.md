@@ -212,7 +212,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | `EMAIL_FROM` | | Sender address on a domain verified in Resend. |
 | `CRON_SECRET` | | Secret for calling `/api/cron/reminders`. |
 | `GEMINI_API_KEY` | | [Google AI Studio](https://aistudio.google.com/apikey) API key for CV analysis and cover letters. Without it, skills are matched locally and cover letters are not available. |
-| `DEMO_PASSWORD` | | Password of the demo account `demo@applytrack.dev`. Locally it defaults to `demo1234` and the landing page offers the demo. On Vercel the landing page never shows it: set a long secret so only you can sign in to test, or leave it empty and the deployment has no demo account. Each deploy and the daily `/api/cron/demo` rebuild the account with this password. |
+| `DEMO_MODE` | | Who can use the demo account `demo@applytrack.dev`. `public` (default): the landing page offers it with the password `demo1234`. `private`: only `DEMO_PASSWORD` opens it and the landing page hides it. `off`: no demo account. Each deploy and the daily `/api/cron/demo` rebuild the account to match. |
+| `DEMO_PASSWORD` | | Only read when `DEMO_MODE=private`: a long secret, so only you can sign in to the demo to test. Without it a private demo has no account. A public demo never uses it. |
 | `GEMINI_MODEL` | | The Gemini model to use. Defaults to `gemini-3.5-flash-lite`. When Gemini fails (key rejected, model missing, quota used up), the reason shows in the analysis result or on the cover letter card, and is logged on the server with the `[gemini]` prefix. |
 
 Generate a random `SESSION_SECRET`:
