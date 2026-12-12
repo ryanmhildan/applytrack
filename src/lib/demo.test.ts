@@ -1,27 +1,39 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { demoOnLanding, demoPassword, isDemoAccount } from "./demo";
+import { demoMode, demoOnLanding, demoPassword, isDemoAccount } from "./demo";
 
 describe("demo account", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("uses the public local password and shows on the landing page locally", () => {
-    vi.stubEnv("VERCEL", "");
+  it("is public with demo1234 by default, and shows on the landing page", () => {
+    vi.stubEnv("DEMO_MODE", "");
     vi.stubEnv("DEMO_PASSWORD", "");
+    expect(demoMode()).toBe("public");
     expect(demoPassword()).toBe("demo1234");
     expect(demoOnLanding()).toBe(true);
   });
 
-  it("never uses the public password on the deployed site", () => {
-    vi.stubEnv("VERCEL", "1");
-    vi.stubEnv("DEMO_PASSWORD", "");
-    expect(demoPassword()).toBeNull();
+  it("never prints DEMO_PASSWORD on a public demo", () => {
+    vi.stubEnv("DEMO_MODE", "public");
+    vi.stubEnv("DEMO_PASSWORD", "a-secret-only-the-owner-knows");
+    expect(demoPassword()).toBe("demo1234");
+  });
+
+  it("opens a private demo only with DEMO_PASSWORD, and keeps it off the landing page", () => {
+    vi.stubEnv("DEMO_MODE", " Private ");
+    vi.stubEnv("DEMO_PASSWORD", "  a-secret-only-the-owner-knows  ");
+    expect(demoPassword()).toBe("a-secret-only-the-owner-knows");
     expect(demoOnLanding()).toBe(false);
   });
 
-  it("takes the deployed site's password from DEMO_PASSWORD, and keeps it off the landing page", () => {
-    vi.stubEnv("VERCEL", "1");
-    vi.stubEnv("DEMO_PASSWORD", "  a-secret-only-the-owner-knows  ");
-    expect(demoPassword()).toBe("a-secret-only-the-owner-knows");
+  it("has no demo account when private without DEMO_PASSWORD, or off", () => {
+    vi.stubEnv("DEMO_MODE", "private");
+    vi.stubEnv("DEMO_PASSWORD", "");
+    expect(demoPassword()).toBeNull();
+    expect(demoOnLanding()).toBe(false);
+
+    vi.stubEnv("DEMO_MODE", "off");
+    vi.stubEnv("DEMO_PASSWORD", "a-secret-only-the-owner-knows");
+    expect(demoPassword()).toBeNull();
     expect(demoOnLanding()).toBe(false);
   });
 

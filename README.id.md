@@ -212,7 +212,8 @@ Buka [http://localhost:3000](http://localhost:3000).
 | `EMAIL_FROM` | | Alamat pengirim di domain yang sudah diverifikasi di Resend. |
 | `CRON_SECRET` | | Rahasia untuk memanggil `/api/cron/reminders`. |
 | `GEMINI_API_KEY` | | API key [Google AI Studio](https://aistudio.google.com/apikey) untuk analisis CV dan surat lamaran. Tanpa ini, skill dicocokkan secara lokal dan surat lamaran tidak tersedia. |
-| `DEMO_PASSWORD` | | Password akun demo `demo@applytrack.dev`. Di lokal default-nya `demo1234` dan landing page menawarkan akun demo. Di Vercel, landing page tidak pernah menampilkannya: isi dengan rahasia yang panjang supaya hanya kamu yang bisa masuk untuk testing, atau kosongkan dan deployment tidak punya akun demo. Setiap deploy dan cron harian `/api/cron/demo` membangun ulang akun itu dengan password ini. |
+| `DEMO_MODE` | | Siapa yang bisa memakai akun demo `demo@applytrack.dev`. `public` (default): landing page menawarkannya dengan password `demo1234`. `private`: hanya `DEMO_PASSWORD` yang bisa membukanya dan landing page menyembunyikannya. `off`: tidak ada akun demo. Setiap deploy dan cron harian `/api/cron/demo` membangun ulang akun itu sesuai mode ini. |
+| `DEMO_PASSWORD` | | Hanya dibaca saat `DEMO_MODE=private`: rahasia panjang supaya hanya kamu yang bisa masuk ke demo untuk testing. Tanpa ini, demo private tidak punya akun. Demo public tidak pernah memakainya. |
 | `GEMINI_MODEL` | | Model Gemini yang dipakai. Default `gemini-3.5-flash-lite`. Bila Gemini gagal (key ditolak, model tidak ada, kuota habis), alasannya tampil di hasil analisis atau di kartu surat lamaran, dan tercatat di log server dengan awalan `[gemini]`. |
 
 Membuat `SESSION_SECRET` acak:
