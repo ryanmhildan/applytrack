@@ -47,7 +47,7 @@ test("a spreadsheet imports with a preview, and everything exports back", async 
 
   const exported = await page.request.get("/applications/export");
   expect(exported.headers()["content-type"]).toContain("text/csv");
-  expect(exported.headers()["content-disposition"]).toMatch(/attachment; filename="applytrack-\d{4}-\d{2}-\d{2}\.csv"/);
+  expect(exported.headers()["content-disposition"]).toMatch(/attachment; filename="atra-\d{4}-\d{2}-\d{2}\.csv"/);
   const csv = await exported.text();
   expect(csv).toContain("Company,Role,Status,Location,Source,Job link,Salary min,Salary max,Applied on,CV,Notes");
   expect(csv).toContain("Impor Satu,Backend Engineer,Applied,,,,15000000,22000000,2026-11-01");
