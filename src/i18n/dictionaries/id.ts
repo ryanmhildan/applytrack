@@ -182,11 +182,12 @@ const id: Dictionary = {
           q: "Bisa dipakai di HP?",
           a: "Bisa. Tampilan menyesuaikan layar, jadi kamu bisa mencatat kabar terbaru langsung setelah keluar dari ruang interview.",
         },
-        {
-          q: "Boleh coba dulu sebelum daftar?",
-          a: "Tentu. Masuk dengan akun demo untuk melihat board dan dashboard yang sudah berisi contoh data.",
-        },
       ],
+      // Shown only where the demo account exists (see src/lib/demo.ts).
+      demoItem: {
+        q: "Boleh coba dulu sebelum daftar?",
+        a: "Tentu. Masuk dengan akun demo untuk melihat board dan dashboard yang sudah berisi contoh data.",
+      },
     },
     finalCta: {
       body: "Buat akun dalam satu menit, lalu pindahkan lamaran pertamamu ke board.",
@@ -773,6 +774,14 @@ const id: Dictionary = {
   },
 
   jobfinder: {
+    soon: {
+      badge: "Segera",
+      eyebrow: "Segera hadir",
+      body: "Lowongan asli dari job board Indonesia, dicocokkan dengan skill di CV-mu. Sedang kami siapkan.",
+      meanwhile: "Sambil menunggu, simpan lowongan yang kamu temukan lewat link-nya, dan analisis CV-mu supaya pencocokan siap sejak hari pertama.",
+      addApplication: "Tambah dari link lowongan",
+      analyzeCv: "Analisis CV-mu",
+    },
     title: "JobFinder",
     subtitle: "Coba cocokkan skill di CV Anda dengan contoh lowongan, lalu cari posisi yang sama di job board Indonesia.",
     sampleNotice: "Ini contoh lowongan untuk mencoba JobFinder: nama perusahaannya fiktif dan gajinya perkiraan. Pakai tautan job board untuk mencari lowongan asli dengan posisi yang sama, lalu tambahkan lewat impor link lowongan.",

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { createApplication } from "@/actions/applications";
 import { importJobFromUrl, type ImportResult } from "@/actions/job-import";
 import { jobFromPastedText, type ImportedJob } from "@/lib/job-import";
+import { JOBFINDER_READY } from "@/lib/features";
 import type { PlanId } from "@/lib/plans";
 import { useI18n } from "@/i18n/client";
 import { ApplicationForm, type ApplicationDefaults, type ResumeOption } from "./application-form";
@@ -194,26 +195,28 @@ export function NewApplication({
       </div>
 
       {/* The sample catalog is a side route to the form: folded away until asked for. */}
-      <details className="group">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-5 py-4 transition hover:border-line-strong sm:px-6 [&::-webkit-details-marker]:hidden">
-          <span className="min-w-0">
-            <span className="section-title block">{t.jobfinder.compactTitle}</span>
-            <span className="mt-1 block text-xs text-ink-muted">{t.jobfinder.compactSubtitle}</span>
-          </span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0 text-ink-muted transition group-open:rotate-180" aria-hidden>
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </summary>
-        <div className="mt-4">
-          <JobFinderExplorer
-            plan={plan}
-            resumes={analyzedResumes}
-            existingApps={existingApps}
-            mode="embedded"
-            onSelectForForm={selectFromCatalog}
-          />
-        </div>
-      </details>
+      {JOBFINDER_READY && (
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-5 py-4 transition hover:border-line-strong sm:px-6 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              <span className="section-title block">{t.jobfinder.compactTitle}</span>
+              <span className="mt-1 block text-xs text-ink-muted">{t.jobfinder.compactSubtitle}</span>
+            </span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0 text-ink-muted transition group-open:rotate-180" aria-hidden>
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div className="mt-4">
+            <JobFinderExplorer
+              plan={plan}
+              resumes={analyzedResumes}
+              existingApps={existingApps}
+              mode="embedded"
+              onSelectForForm={selectFromCatalog}
+            />
+          </div>
+        </details>
+      )}
     </div>
   );
 }

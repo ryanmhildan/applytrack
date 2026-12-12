@@ -182,11 +182,12 @@ const en = {
           q: "Can I use it on my phone?",
           a: "Yes. The layout adapts to your screen, so you can log the latest news right after walking out of an interview.",
         },
-        {
-          q: "Can I try it before signing up?",
-          a: "Of course. Sign in with the demo account to see a board and dashboard already filled with sample data.",
-        },
       ],
+      // Shown only where the demo account exists (see src/lib/demo.ts).
+      demoItem: {
+        q: "Can I try it before signing up?",
+        a: "Of course. Sign in with the demo account to see a board and dashboard already filled with sample data.",
+      },
     },
     finalCta: {
       body: "Create an account in a minute, then move your first application onto the board.",
@@ -775,6 +776,14 @@ const en = {
   },
 
   jobfinder: {
+    soon: {
+      badge: "Soon",
+      eyebrow: "Coming soon",
+      body: "Real openings from Indonesia's job boards, matched against the skills in your CV. We're putting it together now.",
+      meanwhile: "Until then, save openings you find with a job link, and analyze your CV so matching is ready on day one.",
+      addApplication: "Add from a job link",
+      analyzeCv: "Analyze your CV",
+    },
     title: "JobFinder",
     subtitle: "Try matching your CV skills against sample openings, then search the same role on Indonesia's job boards.",
     sampleNotice: "These are sample openings for trying JobFinder: the companies are made up and the pay is an estimate. Use the job board links to find real openings for the same role, then add them with the job link import.",

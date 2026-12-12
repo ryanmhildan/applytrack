@@ -1,9 +1,26 @@
 // JobFinder and the CV analyzer, on a Plus account.
 import { expect, test } from "@playwright/test";
+import { JOBFINDER_READY } from "../src/lib/features";
 import { setPlan } from "./db";
 import { openTab, pdfBytes, signUp } from "./helpers";
 
+test("JobFinder: says coming soon until real openings are in", async ({ page }) => {
+  test.skip(JOBFINDER_READY, "JobFinder is switched on");
+  const account = await signUp(page);
+  await setPlan(account.email, "PLUS");
+  await page.goto("/jobs");
+
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add from a job link" })).toHaveAttribute("href", "/applications/new?from=/jobs");
+  await expect(page.getByText("These are sample openings for trying JobFinder")).toHaveCount(0);
+
+  // The new application form no longer offers the sample catalog.
+  await page.goto("/applications/new");
+  await expect(page.getByText("Or pick directly from the JobFinder catalog")).toHaveCount(0);
+});
+
 test("JobFinder: sample openings say so, link to real searches, and save to the board", async ({ page }) => {
+  test.skip(!JOBFINDER_READY, "JobFinder shows coming soon for now");
   const account = await signUp(page);
   await setPlan(account.email, "PLUS");
   await page.goto("/jobs");
