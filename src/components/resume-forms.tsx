@@ -27,7 +27,7 @@ const formatFileSize = (bytes: number) =>
 
 /**
  * Ported from portal-riset's `FileDrop` (`frontend/src/js/forms/file-drop.tsx`)
- * and styled with ApplyTrack's "Harbor" design tokens.
+ * and styled with Atra's design tokens (DESIGN.md).
  * Features:
  * - Drag & drop zone with depth counter + spring-like icon lift on hover
  * - Client-side pre-flight inspection (empty file, 2 MB size cap, and first-1KB `%PDF-` magic bytes)

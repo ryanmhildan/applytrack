@@ -29,7 +29,7 @@ test("a spreadsheet imports with a preview, and everything exports back", async 
   await expect(page.getByText("lamaran.csv · 5 rows")).toBeVisible();
   await expect(page.getByText("Kolom Saya → ignored")).toBeVisible();
   await expect(page.getByText("2 applications ready to import")).toBeVisible();
-  await expect(page.getByText("2 already in ApplyTrack")).toBeVisible();
+  await expect(page.getByText("2 already in Atra")).toBeVisible();
   await expect(page.getByText("1 row missing company or role")).toBeVisible();
 
   await page.getByRole("button", { name: "Import 2 applications" }).click();

@@ -1,6 +1,8 @@
 <div align="center">
 
-# ApplyTrack
+<img src="public/brand/atra-icon.svg" alt="" width="72" />
+
+# Atra
 
 **Lacak setiap lamaran kerja, dari lowongan pertama sampai offer.**
 
@@ -13,11 +15,11 @@ Board Kanban, timeline aktivitas, dashboard insight, dan surat lamaran yang ditu
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma_7-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 
-[Tangkapan layar](#tangkapan-layar) · [Fitur](#fitur) · [Tech stack](#tech-stack) · [Memulai](#memulai) · [Arsitektur](#arsitektur) · [Testing](#testing)
+[Tangkapan layar](#tangkapan-layar) · [Fitur](#fitur) · [Tech stack](#tech-stack) · [Memulai](#memulai) · [Arsitektur](#arsitektur) · [Testing](#testing) · [Design system](DESIGN.md)
 
 <br />
 
-<img src="docs/screenshots/dashboard.png" alt="Dashboard ApplyTrack: kalender aktivitas, KPI lamaran, grafik per minggu, pipeline, interview mendatang, dan pengingat follow-up" width="900" />
+<img src="docs/screenshots/dashboard.png" alt="Dashboard Atra: kalender aktivitas, KPI lamaran, grafik per minggu, pipeline, interview mendatang, dan pengingat follow-up" width="900" />
 
 </div>
 
@@ -25,7 +27,7 @@ Board Kanban, timeline aktivitas, dashboard insight, dan surat lamaran yang ditu
 
 ## Tentang
 
-ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamaran menjadi kartu di board Kanban, setiap perubahan tercatat otomatis di timeline, dan dashboard menunjukkan seberapa efektif proses melamarmu: berapa yang dibalas, berapa yang lanjut ke interview, dan mana yang perlu di-follow-up. Saat siap melamar, ApplyTrack membaca deskripsi lowongan dari link-nya dan menulis draf surat lamaran dengan Google Gemini dari CV yang kamu pilih, sementara analisis CV dan JobFinder membantu menemukan posisi yang cocok dengan skill-mu.
+Atra menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamaran menjadi kartu di board Kanban, setiap perubahan tercatat otomatis di timeline, dan dashboard menunjukkan seberapa efektif proses melamarmu: berapa yang dibalas, berapa yang lanjut ke interview, dan mana yang perlu di-follow-up. Saat siap melamar, Atra membaca deskripsi lowongan dari link-nya dan menulis draf surat lamaran dengan Google Gemini dari CV yang kamu pilih, sementara analisis CV dan JobFinder membantu menemukan posisi yang cocok dengan skill-mu.
 
 > **Coba langsung.** Setelah `npm run setup`, masuk dengan akun demo `demo@applytrack.dev` / `demo1234`. Akun demo berpaket Plus dan sudah berisi 23 lamaran serta 2 versi CV, jadi semua fitur langsung terlihat.
 
@@ -81,7 +83,7 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
     <td align="center"><b>Mode gelap</b>, tersedia di semua halaman.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/landing.png" alt="Landing page ApplyTrack" /></td>
+    <td><img src="docs/screenshots/landing.png" alt="Landing page Atra" /></td>
     <td><img src="docs/screenshots/login.png" alt="Halaman masuk dengan logo job board yang mengorbit" /></td>
   </tr>
   <tr>
@@ -105,10 +107,10 @@ ApplyTrack menggantikan spreadsheet lamaran kerja yang berantakan. Setiap lamara
 - **Board ramah ponsel.** Di layar kecil, kolom diganti tab status beserta jumlahnya. Kartu dipindah dengan tombol *Pindah ke tahap berikutnya* atau lewat bottom sheet berisi semua status, karena drag & drop tidak berjalan di layar sentuh.
 - **Impor dari link lowongan.** Tempel link LinkedIn, Glints, Kalibrr, atau job board lain, lalu perusahaan, posisi, lokasi, dan gaji terisi otomatis dari data terstruktur halamannya (`JobPosting` schema.org), dengan judul halaman sebagai cadangan. Deskripsi lowongannya ikut dibaca (HTML diubah menjadi teks, butir daftar menjadi "- …") dan disimpan di lamaran untuk menulis surat lamaran; dari halaman JobStreet yang disalin-tempel, teks iklan di antara tombol lamar dan bagian akhir halaman ikut diambil. Permintaan ke URL pengguna dilindungi dari SSRF: hanya alamat publik yang boleh diakses, termasuk setelah redirect dan saat koneksi dibuat.
 - **Salin-tempel halaman JobStreet.** JobStreet tidak bisa dibaca dari link, jadi pengguna cukup menekan Ctrl+A lalu Ctrl+C di halaman lowongannya dan menempelkannya di kotak impor. Posisi, perusahaan, lokasi, gaji, dan teks iklannya dibaca dari teks itu langsung di browser.
-- **Bookmarklet "Simpan ke ApplyTrack"** (opsional) untuk situs yang memblokir impor dari server, seperti JobStreet. Bookmarklet membaca halaman lowongan yang sedang dibuka di browser pengguna, lalu membuka form lamaran baru yang sudah terisi. Bila pengguna belum login, mereka kembali ke form itu setelah login (`?next=` yang dibatasi ke path di situs sendiri).
+- **Bookmarklet "Simpan ke Atra"** (opsional) untuk situs yang memblokir impor dari server, seperti JobStreet. Bookmarklet membaca halaman lowongan yang sedang dibuka di browser pengguna, lalu membuka form lamaran baru yang sudah terisi. Bila pengguna belum login, mereka kembali ke form itu setelah login (`?next=` yang dibatasi ke path di situs sendiri).
 - **Versi CV per lamaran.** Unggah CV dalam PDF (maks. 2 MB) di halaman *CV*, lalu pilih CV yang dikirim di setiap lamaran. CV itu bisa diunduh lagi dari halaman detail lamaran. Hanya file berawalan tanda tangan `%PDF-` yang diterima, dan unduhan dikirim sebagai lampiran dengan CSP `sandbox` supaya file tidak pernah dirender di domain aplikasi. Free menyimpan 2 CV, Plus 10, Pro tanpa batas.
 - **CV mana yang membawamu ke interview.** Halaman CV membandingkan setiap versi CV dengan semua lamaran yang sudah dikirim: tahapan per CV (offer, interview, ditolak, belum ada kabar), interview rate, response rate, jumlah offer, dan median berapa hari sampai perusahaan membalas, dihitung dari timeline aktivitas. CV dengan kurang dari 5 lamaran terkirim ditandai "data masih sedikit" dan tidak ikut dibandingkan. Semua paket melihat satu kalimat insight tentang CV terbaik; rinciannya untuk Plus dan Pro.
-- **Impor dan ekspor CSV.** Pindahkan spreadsheet lamaran yang sudah ada ke ApplyTrack: unggah CSV dari Excel atau Google Sheets, lalu lihat pratinjaunya sebelum disimpan. Kolom dikenali otomatis dalam bahasa Indonesia atau Inggris (Perusahaan/Company, Posisi/Role, Tanggal lamar, Gaji, Catatan, …), begitu juga status ("dilamar", "wawancara", "ditolak"), tanggal (20/11/2026, 2026-11-20, serial Excel), dan gaji ("15-22 jt", "Rp 15.000.000"). Pemisah koma, titik koma, atau tab sama-sama terbaca, dan nilai yang tidak terbaca dibuang dengan peringatan. Lamaran yang sudah ada dilewati, dan batas paket tetap berlaku. Ekspor menghasilkan CSV UTF-8 yang bisa diimpor kembali tanpa perubahan, dengan sel yang diawali `=`, `+`, `-`, atau `@` dinetralkan supaya tidak dijalankan sebagai rumus (*CSV injection*).
+- **Impor dan ekspor CSV.** Pindahkan spreadsheet lamaran yang sudah ada ke Atra: unggah CSV dari Excel atau Google Sheets, lalu lihat pratinjaunya sebelum disimpan. Kolom dikenali otomatis dalam bahasa Indonesia atau Inggris (Perusahaan/Company, Posisi/Role, Tanggal lamar, Gaji, Catatan, …), begitu juga status ("dilamar", "wawancara", "ditolak"), tanggal (20/11/2026, 2026-11-20, serial Excel), dan gaji ("15-22 jt", "Rp 15.000.000"). Pemisah koma, titik koma, atau tab sama-sama terbaca, dan nilai yang tidak terbaca dibuang dengan peringatan. Lamaran yang sudah ada dilewati, dan batas paket tetap berlaku. Ekspor menghasilkan CSV UTF-8 yang bisa diimpor kembali tanpa perubahan, dengan sel yang diawali `=`, `+`, `-`, atau `@` dinetralkan supaya tidak dijalankan sebagai rumus (*CSV injection*).
 - **Logo sumber lowongan.** Link dari LinkedIn, JobStreet, Glints, Indeed, dan 11 job board lain dikenali, lalu logonya ditampilkan di kartu.
 - **Detail lamaran** dalam tiga tab: *Aktivitas* (catat jadwal interview dan catatan di samping timeline, dibuka pertama karena paling sering dipakai), *Detail* (gaji dalam rupiah, link lowongan, status, CV yang dikirim, dan hapus lamaran), serta *Surat lamaran*. Tab yang dipilih tersimpan di alamat (`?tab=details`), bisa dipindah dengan tombol panah, dan isian yang belum disimpan tidak hilang saat berpindah tab. Status otomatis pindah ke *Interview* saat interview dijadwalkan.
 - **Kalender interview.** Tampilan bulanan semua jadwal interview beserta agenda bulan itu. Setiap interview bisa ditambahkan ke Google Calendar dengan satu klik atau diunduh sebagai file `.ics` (Outlook, Apple Calendar). Semua interview mendatang juga bisa diekspor sekaligus.
@@ -291,7 +293,7 @@ src/
 │   ├── job-import.ts        # baca detail dan deskripsi lowongan dari HTML (JSON-LD, og:title) atau teks tempelan
 │   ├── job-fetch.ts         # ambil halaman lowongan dengan aman (anti-SSRF, retry)
 │   ├── net.ts               # cek alamat privat/lokal
-│   ├── bookmarklet.ts       # kode bookmarklet Simpan ke ApplyTrack
+│   ├── bookmarklet.ts       # kode bookmarklet Simpan ke Atra
 │   ├── return-to.ts         # tujuan aman setelah login (?next=)
 │   ├── token.ts             # JWT sesi dan link berhenti langganan
 │   ├── auth-token.ts        # aturan link sekali pakai: token acak, hash, masa berlaku (murni, mudah dites)

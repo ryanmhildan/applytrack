@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <FloatingPillHeader logoHref="/dashboard" logoLabel="ApplyTrack">
+      <FloatingPillHeader logoHref="/dashboard" logoLabel="Atra">
         {/* Desktop links inside the floating pill; on mobile (< lg) these live in the bottom tab bar. */}
         <nav aria-label={t.nav.main} className="mx-auto hidden items-center gap-1 text-sm lg:flex">
           <NavLink href="/dashboard">{t.nav.dashboard}</NavLink>

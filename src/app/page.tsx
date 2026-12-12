@@ -63,7 +63,7 @@ export default async function Home() {
 
 function SiteHeader({ l }: { l: L }) {
   return (
-    <FloatingPillHeader logoHref="/" logoLabel="ApplyTrack">
+    <FloatingPillHeader logoHref="/" logoLabel="Atra">
       {/* Section links from lg up; below that they live in the bottom tab bar, so the pill never runs out of room. */}
       <nav aria-label={l.pageNav} className="mx-auto hidden items-center gap-1 text-sm lg:flex">
         {navItems(l).map((n) => (

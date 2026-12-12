@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/i18n/client";
+import { AtraTile, AtraWordmark } from "@/components/brand";
 
 export type NavIconName = "dashboard" | "board" | "jobs" | "calendar" | "resumes";
 
@@ -106,7 +107,7 @@ export function NewApplicationNavButton({
  */
 export function FloatingPillHeader({
   logoHref = "/dashboard",
-  logoLabel = "ApplyTrack",
+  logoLabel = "Atra",
   children,
 }: {
   logoHref?: string;
@@ -139,26 +140,9 @@ export function FloatingPillHeader({
           scrolled ? "border-line bg-surface/92 shadow-lift" : "border-line/70 bg-surface/75 shadow-soft"
         }`}
       >
-        <Link
-          href={logoHref}
-          className="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight text-ink-strong"
-        >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-ink shadow-soft">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="size-4"
-              aria-hidden
-            >
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <path d="M9 3v18M15 3v18M5.5 7.5h1.5M11 7.5h2M11 11.5h2M17 7.5h1.5" />
-            </svg>
-          </span>
-          <span className="whitespace-nowrap max-[359px]:sr-only">{logoLabel}</span>
+        <Link href={logoHref} aria-label={logoLabel} className="flex shrink-0 items-center gap-2.5">
+          <AtraTile className="size-8 shadow-soft" />
+          <AtraWordmark className="text-[15px] text-ink-strong max-[359px]:sr-only" />
         </Link>
 
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2 pl-2 sm:pl-4">{children}</div>

@@ -9,7 +9,7 @@ export async function GET() {
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="applytrack-template.csv"',
+      "Content-Disposition": 'attachment; filename="atra-template.csv"',
       "X-Content-Type-Options": "nosniff",
     },
   });

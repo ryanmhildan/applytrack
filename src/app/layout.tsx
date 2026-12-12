@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Outfit } from "next/font/google";
 import { I18nProvider } from "@/i18n/client";
 import { getI18n, getTheme } from "@/i18n/server";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Outfit 500 is only for the ATRA wordmark (font-brand).
+const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], weight: "500" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return {
-    title: { default: "ApplyTrack", template: "%s · ApplyTrack" },
+    title: { default: "Atra", template: "%s · Atra" },
     description: t.meta.description,
   };
 }
@@ -27,7 +29,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       data-theme={theme ?? undefined}
       // The inline script may add data-theme before React hydrates.
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

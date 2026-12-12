@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { JOB_PLATFORMS } from "@/lib/job-sources";
 import { PlatformLogo } from "@/components/landing/logo-wall";
+import { AtraMark, AtraWordmark } from "@/components/brand";
 
 type Orbit = { radius: number; duration: number; size: number; reverse?: boolean; platforms: typeof JOB_PLATFORMS };
 
@@ -13,7 +14,7 @@ const RINGS = 8;
 
 /**
  * Decorative side panel for the sign-in pages: job-board logos orbiting the
- * ApplyTrack wordmark over softly pulsing rings. Pure CSS animation, so it
+ * Atra logo over softly pulsing rings. Pure CSS animation, so it
  * renders on the server and stands still for reduced motion.
  */
 export function AuthShowcase({ tagline }: { tagline: string }) {
@@ -73,9 +74,8 @@ export function AuthShowcase({ tagline }: { tagline: string }) {
 
       {/* Wordmark */}
       <div className="relative z-10 text-center">
-        <p className="bg-linear-to-b from-ink-strong to-ink-strong/30 bg-clip-text text-6xl font-semibold leading-none tracking-tight text-transparent xl:text-7xl">
-          ApplyTrack
-        </p>
+        <AtraMark className="mx-auto mb-5 size-20 text-brand dark:text-ink-strong xl:size-24" orbit={1.1} />
+        <AtraWordmark className="text-5xl leading-none text-ink-strong xl:text-6xl" />
         <p className="mt-4 text-sm font-medium uppercase tracking-[0.25em] text-ink-muted">{tagline}</p>
       </div>
     </div>

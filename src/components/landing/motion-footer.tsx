@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Icon } from "@/components/landing/icons";
+import { AtraTile } from "@/components/brand";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -106,7 +107,7 @@ export function MotionFooter({ text }: { text: MotionFooterText }) {
       {text.marquee.map((item, i) => (
         <span key={item} className="flex items-center gap-12">
           <span>{item}</span>
-          <span aria-hidden className={i % 2 ? "text-accent-2" : "text-accent"}>✦</span>
+          <span aria-hidden className={i % 2 ? "text-star" : "text-accent"}>✦</span>
         </span>
       ))}
     </div>
@@ -121,7 +122,7 @@ export function MotionFooter({ text }: { text: MotionFooterText }) {
 
         {/* Giant wordmark */}
         <div ref={giantRef} aria-hidden className="footer-giant-text pointer-events-none absolute -bottom-[3vh] left-1/2 -translate-x-1/2 select-none whitespace-nowrap">
-          ApplyTrack
+          ATRA
         </div>
 
         {/* Diagonal marquee */}
@@ -167,12 +168,10 @@ export function MotionFooter({ text }: { text: MotionFooterText }) {
         {/* Bottom bar */}
         <div className="relative z-20 flex w-full flex-col items-center justify-between gap-5 px-6 pb-8 md:flex-row md:px-12">
           <p className="order-2 text-[11px] font-semibold uppercase tracking-widest text-ink-muted md:order-1 md:text-xs">
-            © {new Date().getFullYear()} ApplyTrack
+            © {new Date().getFullYear()} Atra
           </p>
           <p className="footer-glass-pill order-1 flex items-center gap-2 rounded-full px-5 py-2.5 text-[11px] font-bold uppercase tracking-widest text-ink-muted md:order-2 md:text-xs">
-            <span className="flex size-5 items-center justify-center rounded-md bg-accent text-on-ink">
-              <Icon name="kanban" className="size-3" />
-            </span>
+            <AtraTile className="size-5" />
             {text.tagline}
           </p>
           <Magnetic className="order-3">
