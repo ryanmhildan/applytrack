@@ -1,4 +1,4 @@
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
+import { DEMO_EMAIL, demoOnLanding, demoPassword } from "@/lib/demo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FOLLOW_UP_AFTER_DAYS, STATUSES, STATUS_META } from "@/lib/domain";
@@ -119,6 +119,7 @@ function LandingBottomTabBar({ l }: { l: L }) {
 }
 
 function Hero({ l }: { l: L }) {
+  const demo = demoOnLanding();
   return (
     <section className="relative">
       <CursorField />
@@ -144,12 +145,14 @@ function Hero({ l }: { l: L }) {
             <Link href="/signup" className="btn-primary px-5 py-3 text-base">
               {l.hero.ctaPrimary} <Icon name="arrowRight" className="size-4" />
             </Link>
-            <Link href="/login" className="btn-ghost px-5 py-3 text-base">{l.hero.ctaDemo}</Link>
+            {demo && <Link href="/login" className="btn-ghost px-5 py-3 text-base">{l.hero.ctaDemo}</Link>}
           </div>
-          <p className="mt-4 text-xs text-ink-muted">
-            {l.hero.demoAccount} <code className="rounded bg-surface-muted px-1 py-0.5">{DEMO_EMAIL}</code> /{" "}
-            <code className="rounded bg-surface-muted px-1 py-0.5">{DEMO_PASSWORD}</code>
-          </p>
+          {demo && (
+            <p className="mt-4 text-xs text-ink-muted">
+              {l.hero.demoAccount} <code className="rounded bg-surface-muted px-1 py-0.5">{DEMO_EMAIL}</code> /{" "}
+              <code className="rounded bg-surface-muted px-1 py-0.5">{demoPassword()}</code>
+            </p>
+          )}
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-secondary">
             {l.hero.bullets.map((label, i) => (
               <li key={label} className="flex items-center gap-2">
@@ -354,7 +357,7 @@ function Faq({ l }: { l: L }) {
     <section id="faq" className="mx-auto w-full max-w-3xl px-4 py-24 sm:px-6 lg:px-8">
       <SectionHeading eyebrow={l.faq.eyebrow} title={l.faq.title} />
       <div className="mt-12 space-y-3">
-        {l.faq.items.map((f) => (
+        {(demoOnLanding() ? [...l.faq.items, l.faq.demoItem] : l.faq.items).map((f) => (
           <details key={f.q} className="card group p-0 [&_summary::-webkit-details-marker]:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-6 py-5 font-medium text-ink-strong">
               {f.q}

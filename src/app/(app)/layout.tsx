@@ -11,6 +11,7 @@ import { Preferences } from "@/components/preferences";
 import { TimeZoneSync } from "@/components/time-zone";
 import { VerifyEmailBanner } from "@/components/verify-email-banner";
 import { isDemoAccount } from "@/lib/demo";
+import { JOBFINDER_READY } from "@/lib/features";
 import { getI18n } from "@/i18n/server";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -23,7 +24,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <nav aria-label={t.nav.main} className="mx-auto hidden items-center gap-1 text-sm lg:flex">
           <NavLink href="/dashboard">{t.nav.dashboard}</NavLink>
           <NavLink href="/board">{t.nav.board}</NavLink>
-          <NavLink href="/jobs">{t.nav.jobs}</NavLink>
+          <NavLink href="/jobs">
+            {t.nav.jobs}
+            {!JOBFINDER_READY && (
+              <span className="ml-1.5 rounded-full bg-star-soft px-1.5 py-0.5 align-[1px] text-[10px] font-semibold uppercase tracking-wide text-brand-deep">
+                {t.jobfinder.soon.badge}
+              </span>
+            )}
+          </NavLink>
           <NavLink href="/calendar">{t.nav.calendar}</NavLink>
           <NavLink href="/resumes">{t.nav.resumes}</NavLink>
         </nav>

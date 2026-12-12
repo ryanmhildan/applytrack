@@ -9,7 +9,7 @@ import { consumeAuthToken, lastAuthTokenAt, peekAuthToken } from "@/lib/auth-tok
 import { resendWait } from "@/lib/auth-token";
 import { sendAuthLink } from "@/lib/auth-mail";
 import { requireUser } from "@/lib/dal";
-import { isDemoAccount } from "@/lib/demo";
+import { demoPassword, isDemoAccount } from "@/lib/demo";
 import { minutesLeft } from "@/lib/rate-limit";
 import { isPwnedPassword } from "@/lib/pwned";
 import { nextPathOr } from "@/lib/return-to";
@@ -22,7 +22,8 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
 
   const { name, email, password } = parsed.data;
-  const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
+  // The demo address is reserved, even where the demo account doesn't exist.
+  const existing = isDemoAccount(email) || (await db.user.findUnique({ where: { email }, select: { id: true } }));
   if (existing) return { errors: { email: [t.auth.emailTaken] }, values: formValues(formData) };
   if (await isPwnedPassword(password)) {
     return { errors: { password: [t.validation.passwordBreached] }, values: formValues(formData) };
@@ -48,7 +49,9 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   const locked = await loginLockRemaining(email);
   if (locked > 0) return { message: t.auth.tooManyAttempts(minutesLeft(locked)), values: formValues(formData) };
 
-  const user = await db.user.findUnique({ where: { email } });
+  // No demo password configured here (a deployment without DEMO_PASSWORD): an old
+  // demo account, if any, must not open with the public local password.
+  const user = isDemoAccount(email) && !demoPassword() ? null : await db.user.findUnique({ where: { email } });
   // Same message for unknown email, wrong password and Google-only accounts
   // (no password set): don't leak which accounts exist or how they sign in.
   const valid = user?.passwordHash ? await bcrypt.compare(password, user.passwordHash) : false;

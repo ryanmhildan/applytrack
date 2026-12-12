@@ -13,6 +13,7 @@ import {
 import Link from "next/link";
 import { analyzeResumeAction, type GeminiIssue } from "@/actions/jobfinder";
 import { deleteResume, uploadResume } from "@/actions/resumes";
+import { JOBFINDER_READY } from "@/lib/features";
 import type { CVProfile } from "@/lib/jobfinder";
 import type { PlanId } from "@/lib/plans";
 import { RESUME_MAX_BYTES, checkResumeFile } from "@/lib/resumes";
@@ -786,11 +787,13 @@ export function ResumeAiAnalyzerCard({
               </>
               )}
 
-              <div className="border-t border-line pt-3">
-                <Link href="/jobs" className="text-xs font-semibold text-accent-ink hover:underline">
-                  {copy.openJobFinder}
-                </Link>
-              </div>
+              {JOBFINDER_READY && (
+                <div className="border-t border-line pt-3">
+                  <Link href="/jobs" className="text-xs font-semibold text-accent-ink hover:underline">
+                    {copy.openJobFinder}
+                  </Link>
+                </div>
+              )}
             </div>
           ) : (
             <p className="text-xs text-ink-muted">{copy.noSkillsYet}</p>
